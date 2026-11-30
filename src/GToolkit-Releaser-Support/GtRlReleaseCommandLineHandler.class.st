@@ -15,7 +15,7 @@ GtRlReleaseCommandLineHandler class >> description [
 	Options:
 		--version=<version> enforce a release version, usage: --version=v1.4.22
 		--release=<true|false> proceed a release action, usage: --release=true
-		--commits=<true|false> print new commits to newcommits<index>.txt files, usage: --commits=true'
+		--commits=<true|false> print new commits to newcommits<index>.txt files and to newcommits.json, usage: --commits=true'
 ]
 
 { #category : #testing }

@@ -54,7 +54,7 @@ GtRlActionExecutionSignal >> initializeForAction: anAction [
 
 { #category : #initialization }
 GtRlActionExecutionSignal >> initializeFromTimestamp: aTimestamp andData: dataParts [
-	self basicTimestamp: aTimestamp.
+	self timestamp: aTimestamp.
 	
 	actionOrder := dataParts third.
 	actionType := dataParts fourth.
@@ -62,7 +62,7 @@ GtRlActionExecutionSignal >> initializeFromTimestamp: aTimestamp andData: dataPa
 	repositoryId := dataParts sixth.
 	versionDescription := dataParts seventh.
 	
-	self basicProcessId: dataParts eighth
+	self processId: dataParts eighth
 ]
 
 { #category : #testing }

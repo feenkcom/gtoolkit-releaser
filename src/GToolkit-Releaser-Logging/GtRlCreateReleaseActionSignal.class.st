@@ -1,7 +1,7 @@
 Class {
 	#name : #GtRlCreateReleaseActionSignal,
 	#superclass : #GtRlActionSignal,
-	#category : 'GToolkit-Releaser-Logging'
+	#category : #'GToolkit-Releaser-Logging'
 }
 
 { #category : #accessing }

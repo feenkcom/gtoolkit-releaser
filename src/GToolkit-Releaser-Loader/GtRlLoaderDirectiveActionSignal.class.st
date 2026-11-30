@@ -62,12 +62,12 @@ GtRlLoaderDirectiveActionSignal >> eventName [
 { #category : #initialization }
 GtRlLoaderDirectiveActionSignal >> initializeFromTimestamp: aTimestamp andData: dataParts [
 	self 	
-		basicTimestamp: aTimestamp;
+		timestamp: aTimestamp;
 		baselineName: dataParts third;
 		actionType: dataParts fourth;
 		actionDescription: dataParts fifth;
 		repositoryUrlString: dataParts sixth;
-		basicProcessId: dataParts seventh
+		processId: dataParts seventh
 ]
 
 { #category : #printing }

@@ -167,6 +167,16 @@ GtRlReleaserExportWorkflow class >> switchAllRepositoriesBackToMasterBranch [
 			select: [ :repo | repo head name = 'master' ]) do: [ :repo | repo branch hasUpstream ifTrue: [self attemtToFixDirtyPackagesFor: repo. repo isModified ifFalse:[repo pull] ]].
 ]
 
+{ #category : #accessing }
+GtRlReleaserExportWorkflow >> collectNewCommits [
+	"Answer a {{gtClass:GtRlNewCommits}} for every repository of the release, in release order."
+
+	^ (GtRlReleaseUpdateWorkflow new
+		repositoriesInReleaseOrderFor: self rootProjectRelease repositoryRelease)
+		collect: [ :repo | repo releaseStrategy findNewCommits ]
+		thenSelect: [ :each | each notNil ]
+]
+
 { #category : #actions }
 GtRlReleaserExportWorkflow >> executeReleaseActions [
 	self releaseCreationActions execute.
@@ -224,53 +234,84 @@ GtRlReleaserExportWorkflow >> gtViewReleaseCreationActionsFor: aView [
 ]
 
 { #category : #accessing }
+GtRlReleaserExportWorkflow >> newCommitsJsonStringFor: aCollectionOfNewCommits [
+	"Answer the JSON of the new commits of all repositories, in release order."
+
+	^ NeoJSONWriter
+		toStringPretty: (Dictionary new
+				at: 'version' put: 1;
+				at: 'commits'
+					put: (aCollectionOfNewCommits flatCollect: [ :each | each asJsonObjects ]) asArray;
+				yourself)
+]
+
+{ #category : #accessing }
 GtRlReleaserExportWorkflow >> printNewCommitsToFile [
-	|repoRelease newCommits flattenedCommits writeStream i commitCounter fileCommitCounter|
+	"Write the new commits of all repositories to newcommits<index>.txt files for Slack and to newcommits.json for tools."
+
+	| newCommits directory |
+	newCommits := self collectNewCommits.
+	directory := FileSystem disk workingDirectory.
+	self printNewCommitsToJsonFile: newCommits in: directory.
+	self printNewCommitsToTextFiles: newCommits in: directory
+]
+
+{ #category : #accessing }
+GtRlReleaserExportWorkflow >> printNewCommitsToJsonFile: aCollectionOfNewCommits [
+	^ self
+		printNewCommitsToJsonFile: aCollectionOfNewCommits
+		in: FileSystem disk workingDirectory
+]
+
+{ #category : #accessing }
+GtRlReleaserExportWorkflow >> printNewCommitsToJsonFile: aCollectionOfNewCommits in: aDirectory [
+	"Write newcommits.json to the directory. The file is written even without new commits, so that a missing file means that the commits were not computed."
+
+	| file |
+	file := aDirectory / 'newcommits.json'.
+	file ensureDelete.
+	file
+		writeStreamDo: [ :stream | stream nextPutAll: (self newCommitsJsonStringFor: aCollectionOfNewCommits) ].
+	^ file
+]
+
+{ #category : #accessing }
+GtRlReleaserExportWorkflow >> printNewCommitsToTextFiles: newCommits in: aDirectory [
+	"Write newcommits<index>.txt files, each with at most 11 commits, so that they fit a Slack message. Nothing is written without new commits."
+
+	| flattenedCommits writeStream i commitCounter fileCommitCounter |
 	commitCounter := 0.
 	fileCommitCounter := 0.
 	i := 0.
-	
-	repoRelease := self rootProjectRelease repositoryRelease.
-	newCommits := OrderedCollection new.
-	flattenedCommits := OrderedCollection new.
-	(GtRlReleaseUpdateWorkflow new repositoriesInReleaseOrderFor: repoRelease) do: [ :repo |
-		|newRepoCommits|
-		newRepoCommits := repo releaseStrategy findNewCommits.
-		newRepoCommits ifNotNil: [flattenedCommits addAll: newRepoCommits newCommits. newCommits add: newRepoCommits] ].
-	
-	flattenedCommits ifNotEmpty: [
-		|flattenedCommitsSize|
-		flattenedCommitsSize := flattenedCommits size.
-		writeStream := (FileSystem disk workingDirectory / ('newcommits',i asString, '.txt')) writeStream.
-		
-		newCommits do: [ :aGtRlNewCommits | aGtRlNewCommits newCommits do: [:c |
-			|url|
-			url := aGtRlNewCommits repository remotes anyOne url.
-			url := (url withoutSuffix: '.git'), '/commit/'. 
-			url := url copyReplaceAll: 'git@' with: 'https://'.
-			url := url copyReplaceAll: 'com:' with: 'com/'.
-			writeStream nextPutAll: url.
-			writeStream nextPutAll: ((c id asString) first:6).
-			writeStream nextPutAll: ' by '.
-			writeStream nextPutAll: c author.
-			writeStream nextPutAll: (String lf).
-			writeStream nextPutAll: (c comment).
-			writeStream nextPutAll: (String lf).
-			writeStream nextPutAll: (String lf).
-			writeStream flush.
-			fileCommitCounter := fileCommitCounter + 1.
-			commitCounter := commitCounter + 1.
-			
-			(fileCommitCounter > 10 and: [commitCounter < flattenedCommitsSize]) ifTrue: [ 
-					fileCommitCounter := 0.
-					i := i + 1.
-					writeStream close.
-					writeStream := (FileSystem disk workingDirectory / ('newcommits', i asString, '.txt')) writeStream.
-				 ]
-			]].
-		writeStream flush.
-		writeStream close.
-	].
+	flattenedCommits := (newCommits flatCollect: [ :each | each newCommits ])
+			asOrderedCollection.
+	flattenedCommits isEmpty ifTrue: [ ^ #() ].
+	writeStream := (aDirectory / ('newcommits' , i asString , '.txt')) writeStream.
+	newCommits
+		do: [ :aGtRlNewCommits | 
+			aGtRlNewCommits newCommits
+				do: [ :c | 
+					writeStream nextPutAll: aGtRlNewCommits webUrl , '/commit/'.
+					writeStream nextPutAll: (c id asString first: 6).
+					writeStream nextPutAll: ' by '.
+					writeStream nextPutAll: c author.
+					writeStream nextPutAll: String lf.
+					writeStream nextPutAll: c comment.
+					writeStream nextPutAll: String lf.
+					writeStream nextPutAll: String lf.
+					writeStream flush.
+					fileCommitCounter := fileCommitCounter + 1.
+					commitCounter := commitCounter + 1.
+					(fileCommitCounter > 10 and: [ commitCounter < flattenedCommits size ])
+						ifTrue: [ fileCommitCounter := 0.
+							i := i + 1.
+							writeStream close.
+							writeStream := (aDirectory / ('newcommits' , i asString , '.txt'))
+									writeStream ] ] ].
+	writeStream flush.
+	writeStream close.
+	^ (0 to: i)
+		collect: [ :each | aDirectory / ('newcommits' , each asString , '.txt') ]
 ]
 
 { #category : #accessing }
