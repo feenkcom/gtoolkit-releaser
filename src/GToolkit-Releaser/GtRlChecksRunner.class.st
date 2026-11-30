@@ -495,6 +495,16 @@ GtRlChecksRunner >> gtSummaryFor: aView [
 		  view: #gtSummaryFor:
 ]
 
+{ #category : #views }
+GtRlChecksRunner >> gtTextSummaryFor: aView [
+	<gtView>
+	^ aView forward
+		title: 'Text summary';
+		priority: 55;
+		object: [ LeTextSnippet new string: self markdownSummary ];
+		view: #gtLiveFor:
+]
+
 { #category : #ui }
 GtRlChecksRunner >> gtWorkerInImageSuccessesFor: aView [
 	<gtView>
@@ -556,6 +566,110 @@ GtRlChecksRunner >> jobCompleted: aJobCompletedAnnouncement [
 			ifFalse: [ false ].
 		allFinished ifTrue: [ self finishUp ] ].
 	stats notifyUpdate.
+]
+
+{ #category : #reporting }
+GtRlChecksRunner >> markdownSummary [
+	| notRun runCount writeProblems |
+	notRun := jobs isEmpty ifTrue: [ #() ] ifFalse: [ self notFinished ].
+	runCount := stats workerPassed + stats inImagePassed + stats uiProcessPassed
+			+ stats failure + stats errorCount + stats warning.
+	writeProblems := [ :results :heading :stream | 
+		stream
+			nextPutAll: '## ';
+			nextPutAll: heading;
+			cr;
+			cr.
+		results isEmpty
+			ifTrue: [ stream
+					nextPutAll: 'None.';
+					cr ]
+			ifFalse: [ results
+					do: [ :each | 
+						| name message |
+						name := each checkName.
+						message := each exceptionMessageText.
+						stream
+							nextPutAll: '- `';
+							nextPutAll: name key asString;
+							nextPutAll: '>>#';
+							nextPutAll: name value asString;
+							nextPutAll: '` — ';
+							nextPutAll: (message
+									ifNil: [ 'No exception message.' ]
+									ifNotNil: [ message isEmpty
+											ifTrue: [ 'No exception message.' ]
+											ifFalse: [ message lines first ] ]);
+							cr ] ].
+		stream cr ].
+	^ String
+		streamContents: [ :stream | 
+			stream
+				nextPutAll: '# Checks summary';
+				cr;
+				cr.
+			stream
+				nextPutAll: '- Started: ';
+				nextPutAll: (stats startTime
+						ifNil: [ 'Not started' ]
+						ifNotNil: [ stats startTime printString ]);
+				cr.
+			stream
+				nextPutAll: '- Finished: ';
+				nextPutAll: (stats endTime
+						ifNil: [ 'Still running' ]
+						ifNotNil: [ stats endTime printString ]);
+				cr.
+			stream
+				nextPutAll: '- Examples run: ';
+				print: runCount;
+				cr.
+			stream
+				nextPutAll: '- Failed: ';
+				print: stats failure;
+				cr.
+			stream
+				nextPutAll: '- Errored: ';
+				print: stats errorCount;
+				cr.
+			stream
+				nextPutAll: '- Skipped: ';
+				print: stats skipped;
+				cr.
+			stream
+				nextPutAll: '- Warning: ';
+				print: stats warning;
+				cr.
+			stream
+				nextPutAll: '- Not run: ';
+				print: notRun size;
+				cr;
+				cr.
+			writeProblems
+				value: self failureResults
+				value: 'Failed examples'
+				value: stream.
+			writeProblems
+				value: self errorResults
+				value: 'Errored examples'
+				value: stream.
+			stream
+				nextPutAll: '## Not run examples';
+				cr;
+				cr.
+			notRun isEmpty
+				ifTrue: [ stream
+						nextPutAll: 'None.';
+						cr ]
+				ifFalse: [ notRun
+						do: [ :name | 
+							stream
+								nextPutAll: '- `';
+								nextPutAll: name key asString;
+								nextPutAll: '>>#';
+								nextPutAll: name value asString;
+								nextPutAll: '` — No result recorded.';
+								cr ] ] ]
 ]
 
 { #category : #private }
