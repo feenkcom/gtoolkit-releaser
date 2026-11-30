@@ -34,10 +34,10 @@ GtRlClonerBaselineSignal >> eventName [
 { #category : #initialization }
 GtRlClonerBaselineSignal >> initializeFromTimestamp: aTimestamp andData: dataParts [
 	self 	
-		basicTimestamp: aTimestamp;
+		timestamp: aTimestamp;
 		baselineName: dataParts third;
 		repositoryUrlString: dataParts fourth;
-		basicProcessId: dataParts fifth
+		processId: dataParts fifth
 ]
 
 { #category : #printing }
