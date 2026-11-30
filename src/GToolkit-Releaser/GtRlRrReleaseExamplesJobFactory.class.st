@@ -25,11 +25,11 @@ GtRlRrReleaseExamplesJobFactory >> allPackageNames [
 GtRlRrReleaseExamplesJobFactory >> defaultSkippedPackageNames [
 
 	^ #(
-		'GToolkit-Boxer' 
-		'Sparta-Cairo' 
-		'Sparta-Skia' 
-		'GToolkit-RemoteExamples-GemStone' 
-		'PythonBridge-Pharo' )
+		#'GToolkit-Boxer' 
+		#'Sparta-Cairo' 
+		#'Sparta-Skia' 
+		#'GToolkit-RemoteExamples-GemStone' 
+		#'PythonBridge-Pharo' )
 ]
 
 { #category : #views }
