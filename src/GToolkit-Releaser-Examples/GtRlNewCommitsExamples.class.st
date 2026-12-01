@@ -8,6 +8,49 @@ Class {
 }
 
 { #category : #examples }
+GtRlNewCommitsExamples >> gitCommandLineDiff [
+	<gtExample>
+	<return: #Array>
+	| directory repository commit files executor |
+	directory := FileReference newTempFilePrefix: 'gt-rl-newcommits-' suffix: ''.
+	directory ensureCreateDirectory.
+	[ repository := GtRlLocatedStubRepository new
+			name: 'temporary';
+			location: directory;
+			yourself.
+	executor := IceGitCliPlatform current executor.
+	executor repository: repository.
+	executor runGitWithArgs: #('init' '--quiet') for: #init.
+	directory / 'a.txt' writeStreamDo: [ :stream | stream nextPutAll: 'old' ].
+	executor runGitWithArgs: #('add' 'a.txt') for: #add.
+	executor
+		runGitWithArgs: #('-c' 'user.name=Jane Doe' '-c' 'user.email=jane@example.com' 'commit' '--quiet' '-m' 'first')
+		for: #commit.
+	(directory / 'a.txt') ensureDelete.
+	directory / 'a.txt' writeStreamDo: [ :stream | stream nextPutAll: 'new' ].
+	executor runGitWithArgs: #('add' 'a.txt') for: #add.
+	executor
+		runGitWithArgs: #('-c' 'user.name=Jane Doe' '-c' 'user.email=jane@example.com' 'commit' '--quiet' '-m' 'second')
+		for: #commit.
+	commit := GtRlStubCommit new
+			id: (executor runGitWithArgs: #('rev-parse' 'HEAD') for: #revParse) first;
+			author: 'Jane Doe';
+			comment: 'second';
+			datetime: DateAndTime now;
+			repository: repository;
+			yourself.
+	self assert: (repository respondsTo: #runGitWithArgs:) not.
+	files := GtRlNewCommits new filesOfCommit: commit.
+	self assert: files size equals: 1.
+	self assert: (files first at: 'path') equals: 'a.txt'.
+	self assert: (files first at: 'editType') equals: 'edit'.
+	self assert: ((files first at: 'patch') beginsWith: '@@').
+	self assert: ((files first at: 'patch') includesSubstring: '+new') ]
+		ensure: [ directory ensureDeleteAll ].
+	^ files
+]
+
+{ #category : #examples }
 GtRlNewCommitsExamples >> gitDiffFiles [
 	<gtExample>
 	<return: #Array>

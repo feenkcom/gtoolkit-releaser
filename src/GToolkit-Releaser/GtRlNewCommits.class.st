@@ -71,19 +71,31 @@ GtRlNewCommits >> filesFromGitDiffLines: lines [
 
 { #category : #converting }
 GtRlNewCommits >> filesOfCommit: aCommit [
-	"Answer the changed files of the commit with their diffs. Without a git command line repository, there are no files."
+	"Answer the changed files of the commit with their diffs. Without a git repository, there are no files."
 
-	| lines |
-	(aCommit repository respondsTo: #runGitWithArgs:) ifFalse: [ ^ #() ].
-	lines := aCommit repository
-			runGitWithArgs: {'show'.
-					'--format='.
-					'--no-color'.
-					'-m'.
-					'--first-parent'.
-					'--patch'.
-					aCommit id asString}.
-	^ self filesFromGitDiffLines: lines
+	^ self filesFromGitDiffLines: (self gitShowLinesOf: aCommit)
+]
+
+{ #category : #json }
+GtRlNewCommits >> gitShowLinesOf: aCommit [
+	"Answer the lines of `git show --patch` of the commit.
+	Repositories that run a git command line answer them directly. Libgit repositories, used by releases, have no such command, so I run git in their location. Without any of them, there are no lines."
+
+	| repo arguments |
+	repo := aCommit repository.
+	arguments := {'show'.
+			'--format='.
+			'--no-color'.
+			'-m'.
+			'--first-parent'.
+			'--patch'.
+			aCommit id asString}.
+	(repo respondsTo: #runGitWithArgs:)
+		ifTrue: [ ^ repo runGitWithArgs: arguments ].
+	(repo respondsTo: #location) ifFalse: [ ^ #() ].
+	^ IceGitCliPlatform current executor
+		repository: repo;
+		runGitWithArgs: arguments for: #gitShowLinesOf:
 ]
 
 { #category : #accessing }
