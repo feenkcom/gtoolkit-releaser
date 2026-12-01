@@ -118,14 +118,13 @@ GtRlNewCommitsExamples >> newCommitsJsonFile [
 GtRlNewCommitsExamples >> newCommitsOfRepository [
 	<gtExample>
 	<return: #GtRlNewCommits>
-	| releaser newCommits |
-	releaser := IceRepository registry
-			detect: [ :each | each name = 'gtoolkit-releaser' ].
+	| repository newCommits |
+	repository := self
+			repositoryWithRemote: 'git@github.com:feenkcom/beacon-st.git'
+			named: 'beacon-st'.
 	newCommits := GtRlNewCommits new
-			repository: (self
-					repositoryWithRemote: 'git@github.com:feenkcom/beacon-st.git'
-					named: 'beacon-st');
-			addCommit: releaser headCommit;
+			repository: repository;
+			addCommit: (self stubCommitIn: repository);
 			yourself.
 	self assert: newCommits webUrl equals: 'https://github.com/feenkcom/beacon-st'.
 	self assert: newCommits repositoryName equals: 'feenkcom/beacon-st'.
@@ -173,11 +172,41 @@ GtRlNewCommitsExamples >> newCommitsTextFiles [
 
 { #category : #examples }
 GtRlNewCommitsExamples >> repositoryWithRemote: aUrl named: aString [
-	"A repository without a git process, that only knows its remote."
+	"A repository without a git process, that only knows its remote and a fixed diff."
 
-	^ GtRlIceMinimalRepository new
+	| repository |
+	repository := GtRlStubRepository new.
+	repository
 		name: aString;
 		addRemote: (IceGitRemote name: 'origin' url: aUrl);
+		diffLines: {'diff --git a/src/A.st b/src/A.st'.
+				'index 7dcd9ef..91964ec 100644'.
+				'--- a/src/A.st'.
+				'+++ b/src/A.st'.
+				'@@ -1,2 +1,2 @@'.
+				' same'.
+				'-old'.
+				'+new'}.
+	^ repository
+]
+
+{ #category : #examples }
+GtRlNewCommitsExamples >> stubCommitIn: aRepository [
+	"A commit that does not need a git repository."
+
+	^ GtRlStubCommit new
+		id: '265f3d0000000000000000000000000000000000';
+		author: 'Jane Doe';
+		comment: 'Update repository URL' , String lf , 'More details';
+		datetime: (DateAndTime
+				year: 2026
+				month: 11
+				day: 30
+				hour: 11
+				minute: 56
+				second: 18
+				offset: -3 hours);
+		repository: aRepository;
 		yourself
 ]
 
