@@ -27,11 +27,9 @@ GtRlChecksRunner class >> checksFactory: aGtRrChecksFactory [
 	^ self new startChecksFactory: aGtRrChecksFactory
 ]
 
-{ #category : #ci }
+{ #category : #'examples - ci' }
 GtRlChecksRunner class >> ciExamples [
-	^ self ciExamplesRunner
-		startChecksFactory: GtRrChecksFactory new
-		configuring: self ciExamplesFactory
+	^ self ciExamplesSkipping: self defaultSkippedPackageNames
 ]
 
 { #category : #ci }
@@ -47,6 +45,13 @@ GtRlChecksRunner class >> ciExamplesRunner [
 	^ runner
 ]
 
+{ #category : #'examples - ci' }
+GtRlChecksRunner class >> ciExamplesSkipping: aCollectionOfPackageNames [
+	^ self ciExamplesRunner
+		startChecksFactory: GtRrChecksFactory new
+		configuring: (self dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames)
+]
+
 { #category : #'instance creation' }
 GtRlChecksRunner class >> dedicatedReleaseBranchExamples [
 	"Run the dedicated release branch examples"
@@ -56,19 +61,26 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamples [
 		configuring: self dedicatedReleaseBranchExamplesFactory.
 ]
 
-{ #category : #'instance creation' }
+{ #category : #'examples - ci' }
 GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactory [
 	"Answer a block that configures tje supplied GtRrChecksFactory with the dedicatedReleaseBranch examples"
-	
-	^ [ :checksFactory :rlRunner |
+
+	^ self
+		dedicatedReleaseBranchExamplesFactorySkipping: self defaultSkippedPackageNames
+]
+
+{ #category : #'examples - ci' }
+GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames [
+	"Answer a block that configures the supplied GtRrChecksFactory with the dedicatedReleaseBranch examples of all packages except aCollectionOfPackageNames"
+
+	^ [ :checksFactory :rlRunner | 
 	| baselineProject packages allPackageNames classNames |
-	
 	baselineProject := BaselineOfGToolkit fullBaselineProject.
 	packages := baselineProject
 			withAllContainedRPackagesSelect: [ :aPackage | aPackage gtExamplesAllContained isNotEmpty ].
 
 	allPackageNames := packages collect: [ :aPackage | aPackage name ].
-	allPackageNames := allPackageNames difference: self defaultSkippedPackageNames.
+	allPackageNames := allPackageNames difference: aCollectionOfPackageNames.
 
 	classNames := (allPackageNames
 			flatCollect: [ :pName | 
@@ -77,13 +89,12 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactory [
 	classNames := classNames difference: (self soloTaskClasses collect: #name).
 
 	checksFactory schedulingTimes: rlRunner schedulingTimes.
-	checksFactory addExampleClasses: 
-		(classNames collect: [ :className | 
-			self class environment at: className ]).
+	checksFactory
+		addExampleClasses: (classNames collect: [ :className | self class environment at: className ]).
 	checksFactory groupTasksByTime.
-	checksFactory addTasksFirst: 
-		(self soloTaskClasses collect: [ :each | 
-			GtRrClassExampleTask exampleClassName: each name ]).
+	checksFactory
+		addTasksFirst: (self soloTaskClasses
+				collect: [ :each | GtRrClassExampleTask exampleClassName: each name ]).
 	checksFactory ]
 ]
 
