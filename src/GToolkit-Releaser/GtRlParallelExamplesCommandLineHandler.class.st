@@ -14,16 +14,22 @@ GtRlParallelExamplesCommandLineHandler class >> commandName [
 
 { #category : #running }
 GtRlParallelExamplesCommandLineHandler >> activate [
-	| runner failed deadline |
+	| runner failed requested expected |
 	self activateHelp ifTrue: [ ^ self ].
-	self packagesToSkip asSet = GtRlChecksRunner defaultSkippedPackageNames asSet
+	requested := self packagesToSkip asSet.
+	expected := GtRlChecksRunner defaultSkippedPackageNames asSet.
+	requested = expected
 		ifFalse: [ ^ self
-				exitFailure: 'Parallel runner skip packages differ from the CI selection' ].
+				exitFailure: 'Parallel runner skip packages differ from the CI selection'
+						, ' (only in runner: '
+						, (requested copyWithoutAll: expected) asSortedCollection asArray printString
+						, '; only in CI selection: '
+						, (expected copyWithoutAll: requested) asSortedCollection asArray printString
+						, ')' ].
 	(self hasOption: 'disable-deprecation-rewrites')
 		ifTrue: [ Deprecation activateTransformations: false ].
 	runner := GtRlChecksRunner ciExamples.
-	[ runner stats state = #finished
-		or: [ runner ciInitializationFailed ] ]
+	[ runner stats state = #finished or: [ runner ciInitializationFailed ] ]
 		whileFalse: [ (Delay forSeconds: 1) wait ].
 	runner ciInitializationFailed
 		ifTrue: [ ^ self exitFailure: 'Parallel examples failed during initialization' ].
