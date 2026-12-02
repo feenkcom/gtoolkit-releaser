@@ -12,6 +12,8 @@ GtRlNewCommitsExamples >> gitCommandLineDiff [
 	<gtExample>
 	<return: #Array>
 	| directory repository commit files executor |
+	"Skipped on Windows: spawning git fails there on CI (GtExternalProcessFailedToStart), see feenkcom/gtoolkit#5342."
+	Smalltalk os isWindows ifTrue: [ ^ #() ].
 	directory := FileReference newTempFilePrefix: 'gt-rl-newcommits-' suffix: ''.
 	directory ensureCreateDirectory.
 	[ repository := GtRlLocatedStubRepository new
