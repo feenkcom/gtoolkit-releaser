@@ -15,7 +15,8 @@ Class {
 		'enqueueRunCount',
 		'stats',
 		'initialisationProcess',
-		'retryStrategy'
+		'retryStrategy',
+		'retryFailingExamples'
 	],
 	#category : #'GToolkit-Releaser-ChecksRunner'
 }
@@ -75,6 +76,10 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollec
 
 	^ [ :checksFactory :rlRunner | 
 	| baselineProject packages allPackageNames classNames |
+	
+	rlRunner retryFailingExamples: true.
+	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
+
 	baselineProject := BaselineOfGToolkit fullBaselineProject.
 	packages := baselineProject
 			withAllContainedRPackagesSelect: [ :aPackage | aPackage gtExamplesAllContained isNotEmpty ].
@@ -473,6 +478,18 @@ GtRlChecksRunner >> gtHeadlessWorkerSummaryFor: aView [
 		view: #gtSummaryFor:
 ]
 
+{ #category : #'gt - views' }
+GtRlChecksRunner >> gtRetriedExamplesFor: aView [
+	<gtView>
+	^ aView list
+		title: 'Retried Examples';
+		priority: 22;
+		items: [ self retriedCheckNames ];
+		itemText: [ :checkName | checkName key , '>>#' , checkName value ];
+		send: [ :checkName | self tasksForCheckNamed: checkName ];
+		actionUpdateButton
+]
+
 { #category : #ui }
 GtRlChecksRunner >> gtRunInImageSuccessesFor: aView [
 	<gtView>
@@ -541,8 +558,10 @@ GtRlChecksRunner >> initialJob [
 
 { #category : #running }
 GtRlChecksRunner >> initialJob: aGtRrChecksJob [
-
 	self assert: jobs isEmpty description: 'Job already submitted'.
+	self retryFailingExamples
+		ifTrue: [ aGtRrChecksJob tasks
+				do: [ :task | task isExamplesTask ifTrue: [ task retryFailingExamples: true ] ] ].
 	retryStrategy configureInitialJob: aGtRrChecksJob.
 	self startInitialJob: aGtRrChecksJob
 ]
@@ -772,6 +791,35 @@ GtRlChecksRunner >> resultsForClasses: aCollection [
 ]
 
 { #category : #accessing }
+GtRlChecksRunner >> retriedCheckNames [
+	| runnerJobs checkNames |
+	runnerJobs := self critical: [ jobs copy ].
+	checkNames := OrderedCollection new.
+	runnerJobs
+		withIndexDo: [ :job :index | 
+			| retryTasks |
+			"Worker retries are recorded in the initial job's results.
+		Subsequent jobs are retries submitted by the checks runner."
+			retryTasks := index = 1
+					ifTrue: [ job results copy select: #isRetry ]
+					ifFalse: [ job tasks ].
+			retryTasks do: [ :task | checkNames addAll: task checkNames ] ].
+	^ checkNames removeDuplicates
+]
+
+{ #category : #accessing }
+GtRlChecksRunner >> retryFailingExamples [
+	^ retryFailingExamples == true
+]
+
+{ #category : #accessing }
+GtRlChecksRunner >> retryFailingExamples: aBoolean [
+	"Opt in to retrying failed examples in the headless workers."
+
+	retryFailingExamples := aBoolean
+]
+
+{ #category : #accessing }
 GtRlChecksRunner >> retryStrategy [
 	^ retryStrategy
 ]
@@ -964,53 +1012,45 @@ GtRlChecksRunner >> stopRunners [
 ]
 
 { #category : #private }
-GtRlChecksRunner >> storeCheckFailure: result [ 
-
-	(result isSuccess or: [ result isSkipped ]) ifTrue: [ ^ self ].
-	self critical:
-		[ (checkFailures 
-			at: result checkName 
-			ifAbsentPut: [ OrderedCollection new ])
-				add: result ].
+GtRlChecksRunner >> storeCheckFailure: result [
+	self
+		critical: [ (result isSuccess or: [ result isSkipped ])
+				ifTrue: [ checkFailures removeKey: result checkName ifAbsent: [  ] ]
+				ifFalse: [ (checkFailures at: result checkName ifAbsentPut: [ OrderedCollection new ])
+						add: result ] ]
 ]
 
 { #category : #private }
-GtRlChecksRunner >> storeCheckResult: result [ 
-
-	result isSkipped ifTrue:
-		[ self critical:
-			[ (checkSkips
+GtRlChecksRunner >> storeCheckResult: result [
+	self
+		critical: [ (checkResults
 				at: result checkName
-				ifAbsentPut: [ OrderedCollection new ])
-					add: result. ].
-		^ self ].
-
-	self critical:
-		[ (checkResults 
-			at: result checkName
-			ifAbsentPut: [ OrderedCollection new ])
-				add: result ].
+				ifAbsentPut: [ checkSkips removeKey: result checkName ifAbsent: [ OrderedCollection new ] ])
+				add: result ]
 ]
 
 { #category : #private }
-GtRlChecksRunner >> storeTaskResults: aTaskFinishedAnnouncement [ 
-
-	self critical:
-		[ | task |
-		task := aTaskFinishedAnnouncement task.
-		taskResults add: aTaskFinishedAnnouncement.
-		task result do: [ :result | self storeCheckResult: result ] ].
+GtRlChecksRunner >> storeTaskResults: aTaskFinishedAnnouncement [
+	self
+		critical: [ self addTaskResult: aTaskFinishedAnnouncement.
+			(aTaskFinishedAnnouncement taskResult ifNil: [ #() ])
+				do: [ :result | self storeCheckResult: result ] ]
 ]
 
 { #category : #private }
-GtRlChecksRunner >> submitInImageRetries: aTaskFinishedAnnouncement [ 
+GtRlChecksRunner >> submitInImageRetries: aTaskFinishedAnnouncement [
+	self
+		submitInImageRetries: (retryStrategy finalWorkerResultsFor: aTaskFinishedAnnouncement)
+		timeout: aTaskFinishedAnnouncement task taskTimeout
+]
 
-	self critical:
-		[ | task |
-		task := aTaskFinishedAnnouncement task.
-		task result do: [ :result |
-			(result isSuccess or: [ result isSkipped ]) ifFalse:
-				[ self queueInImage: result checkName timeout: task taskTimeout ] ] ].
+{ #category : #private }
+GtRlChecksRunner >> submitInImageRetries: results timeout: taskTimeout [
+	self
+		critical: [ results
+				do: [ :result | 
+					(result isSuccess or: [ result isSkipped ])
+						ifFalse: [ self queueInImage: result checkName timeout: taskTimeout ] ] ]
 ]
 
 { #category : #accessing }
@@ -1039,6 +1079,14 @@ GtRlChecksRunner >> successfulWorkerInImageTasks [
 
 	^ self workerInImageTasks select: [ :task |
 		task hasResult and: [ task result anySatisfy: #isSuccess ] ]
+]
+
+{ #category : #accessing }
+GtRlChecksRunner >> tasksForCheckNamed: aCheckName [
+	| runnerJobs |
+	runnerJobs := self critical: [ jobs copy ].
+	^ runnerJobs
+		flatCollect: [ :job | job results copy select: [ :task | task checkNames includes: aCheckName ] ]
 ]
 
 { #category : #private }

@@ -251,14 +251,18 @@ GtRlChecksRunnerStats >> unsubscribe: anObject [
 
 { #category : #'as yet unclassified' }
 GtRlChecksRunnerStats >> updateFinal: aTaskFinishedAnnouncement [
-	| task |
+	self updateFinalResults: aTaskFinishedAnnouncement taskResult
+]
 
-		task := aTaskFinishedAnnouncement task.
-		task result do: [ :result | | shortName |
+{ #category : #updating }
+GtRlChecksRunnerStats >> updateFinalResults: results [
+	results
+		do: [ :result | 
+			| shortName |
 			shortName := result shortName.
 			shortName = #failure ifTrue: [ self incrementFailure ].
 			shortName = #error ifTrue: [ self incrementError ].
-			shortName = #warning ifTrue: [ self incrementWarning ] ].
+			shortName = #warning ifTrue: [ self incrementWarning ] ]
 ]
 
 { #category : #'as yet unclassified' }
@@ -288,16 +292,21 @@ GtRlChecksRunnerStats >> updateUiProcess: aTaskFinishedAnnouncement [
 
 { #category : #'as yet unclassified' }
 GtRlChecksRunnerStats >> updateWorker: aTaskFinishedAnnouncement [
-	"Update the receiver based on the check having been run in the headless worker.
-	Any sort of failure is not recorded here as additional attempts may be made."
-	| task |
+	self
+		updateWorkerResults: aTaskFinishedAnnouncement taskResult;
+		notifyUpdate
+]
 
-	task := aTaskFinishedAnnouncement task.
-	task result do: [ :result | | shortName |
-		shortName := result shortName.
-		shortName = #pass ifTrue: [ self incrementWorkerPassed ].
-		shortName = #skip ifTrue: [ self incrementSkipped ] ].
-	self notifyUpdate.
+{ #category : #updating }
+GtRlChecksRunnerStats >> updateWorkerResults: results [
+	"Count the passes and skips from the worker. Other outcomes may have another attempt."
+
+	results
+		do: [ :result | 
+			| shortName |
+			shortName := result shortName.
+			shortName = #pass ifTrue: [ self incrementWorkerPassed ].
+			shortName = #skip ifTrue: [ self incrementSkipped ] ]
 ]
 
 { #category : #accessing }
