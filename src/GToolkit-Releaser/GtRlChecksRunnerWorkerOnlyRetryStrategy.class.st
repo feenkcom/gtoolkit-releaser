@@ -12,19 +12,17 @@ GtRlChecksRunnerWorkerOnlyRetryStrategy >> inImageTaskCompleted: aTaskFinishedAn
 
 { #category : #'event handling' }
 GtRlChecksRunnerWorkerOnlyRetryStrategy >> initialJobTaskCompleted: aTaskCompletedAnnouncement [
-
-	rlRunner critical:
-		[ | task |
-		task := aTaskCompletedAnnouncement task.
-		rlRunner addTaskResult: aTaskCompletedAnnouncement.
-		task result do: [ :result | 
-			rlRunner 
-				storeCheckResult: result;
-				storeCheckFailure: result ]
-		].
-	rlRunner stats
-		updateWorker: aTaskCompletedAnnouncement;
-		updateFinal: aTaskCompletedAnnouncement.
+	| results stats |
+	results := self finalWorkerResultsFor: aTaskCompletedAnnouncement.
+	stats := rlRunner stats.
+	rlRunner
+		critical: [ rlRunner storeTaskResults: aTaskCompletedAnnouncement.
+			(aTaskCompletedAnnouncement taskResult ifNil: [ #() ])
+				do: [ :result | rlRunner storeCheckFailure: result ].
+			stats
+				updateWorkerResults: results;
+				updateFinalResults: results ].
+	stats notifyUpdate
 ]
 
 { #category : #'event handling' }

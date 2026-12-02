@@ -23,6 +23,17 @@ GtRlChecksRunnerRetryStrategy >> configureInitialJob: aGtRrJob [
 			task retryStrategy: taskRetryStrategy copy ] ].
 ]
 
+{ #category : #private }
+GtRlChecksRunnerRetryStrategy >> finalWorkerResultsFor: aTaskFinishedAnnouncement [
+	| results retryInfo retriedNames |
+	results := aTaskFinishedAnnouncement taskResult ifNil: [ #() ].
+	results isEmpty ifTrue: [ ^ results ].
+	retryInfo := aTaskFinishedAnnouncement retryTaskInfo.
+	retryInfo ifNil: [ ^ results ].
+	retriedNames := (retryInfo taskIdChecks flatCollect: #value) asSet.
+	^ results reject: [ :result | retriedNames includes: result checkName ]
+]
+
 { #category : #'event handling' }
 GtRlChecksRunnerRetryStrategy >> inImageTaskCompleted: aTaskFinishedAnnouncement [
 
@@ -33,10 +44,15 @@ GtRlChecksRunnerRetryStrategy >> inImageTaskCompleted: aTaskFinishedAnnouncement
 
 { #category : #'event handling' }
 GtRlChecksRunnerRetryStrategy >> initialJobTaskCompleted: aTaskCompletedAnnouncement [
-
+	| results |
 	rlRunner storeTaskResults: aTaskCompletedAnnouncement.
-	rlRunner submitInImageRetries: aTaskCompletedAnnouncement.
-	rlRunner stats updateWorker: aTaskCompletedAnnouncement.
+	results := self finalWorkerResultsFor: aTaskCompletedAnnouncement.
+	rlRunner
+		submitInImageRetries: results
+		timeout: aTaskCompletedAnnouncement task taskTimeout.
+	rlRunner stats
+		updateWorkerResults: results;
+		notifyUpdate
 ]
 
 { #category : #initialization }
