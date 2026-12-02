@@ -20,6 +20,24 @@ GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
 ]
 
 { #category : #examples }
+GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryHonorsSkippedPackages [
+	<gtExample>
+	| allFactory skippingFactory skippedPackage |
+	allFactory := GtRrChecksFactory new.
+	(GtRlChecksRunner dedicatedReleaseBranchExamplesFactorySkipping: #())
+		value: allFactory
+		value: GtRlChecksRunner new.
+	skippedPackage := self class package name.
+	skippingFactory := GtRrChecksFactory new.
+	(GtRlChecksRunner
+		dedicatedReleaseBranchExamplesFactorySkipping: {skippedPackage})
+		value: skippingFactory
+		value: GtRlChecksRunner new.
+	self assert: skippingFactory tasks size < allFactory tasks size.
+	^ skippingFactory
+]
+
+{ #category : #examples }
 GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryStartsWithSoloTasks [
 	<gtExample>
 	| rlRunner factory soloClasses firstTasks |

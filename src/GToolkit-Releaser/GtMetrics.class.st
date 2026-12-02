@@ -286,11 +286,11 @@ GtMetrics >> smaccParserPackages [
 	^ (BaselineOfSmaCC withAllContainedProjects
 		flatCollect: [ :each | each packages collect: [ :p | p asRPackage ] ])
 		select: [ :each | 
-			({'SmaCC_Grammar_Parser'.
-				'SmaCC_Debugging_Support'.
-				'SmaCC_Rewrite'.
-				'SmaCC_Rewrite_Engine'.
-				'SmaCC_Rewrite_Engine_Tests'} includes: each name) not
+			({#'SmaCC_Grammar_Parser'.
+				#'SmaCC_Debugging_Support'.
+				#'SmaCC_Rewrite'.
+				#'SmaCC_Rewrite_Engine'.
+				#'SmaCC_Rewrite_Engine_Tests'} includes: each name) not
 				and: [ each classes anySatisfy: [ :c | c inheritsFrom: SmaCCScanner ] ] ]
 ]
 
