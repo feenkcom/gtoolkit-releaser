@@ -578,7 +578,25 @@ GtRlChecksRunner >> initialJob: aGtRrChecksJob [
 { #category : #private }
 GtRlChecksRunner >> initialJobTaskCompleted: aTaskCompletedAnnouncement [
 
-	retryStrategy initialJobTaskCompleted: aTaskCompletedAnnouncement
+	retryStrategy initialJobTaskCompleted: aTaskCompletedAnnouncement.
+	"Log the activity to stdout for the CI tracker"
+
+	Stdio stdout
+		<< DateAndTime now asString;
+		<< ' completed ';
+		<< aTaskCompletedAnnouncement taskId asString;
+		lf.
+]
+
+{ #category : #private }
+GtRlChecksRunner >> initialJobTaskStarted: aTaskStartedAnnouncement [
+	"Log the activity to stdout for the CI tracker"
+
+	Stdio stdout
+		<< DateAndTime now asString;
+		<< ' started ';
+		<< aTaskStartedAnnouncement taskId asString;
+		lf.
 ]
 
 { #category : #initialization }
@@ -962,6 +980,10 @@ GtRlChecksRunner >> startInitialJob: aGtRrChecksJob [
 		[ stats 
 			state: #running;
 			total: aGtRrChecksJob numberOfChecks.
+		aGtRrChecksJob
+			when: GtRrTaskStartedAnnouncement
+			send: #initialJobTaskStarted:
+			to: self.
 		aGtRrChecksJob
 			when: GtRrTaskCompletedAnnouncement
 			send: #initialJobTaskCompleted:
