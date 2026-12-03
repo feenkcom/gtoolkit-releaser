@@ -23,18 +23,35 @@ GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
 GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryHonorsSkippedPackages [
 	<gtExample>
 	<timeLimit: 180000>
-	| allFactory skippingFactory skippedPackage |
+	| allFactory skippingFactory skippedPackage schedulingTimes checkNames allChecks skippedClassNames skippedChecks |
+	skippedPackage := self class package.
+	schedulingTimes := GtRrCheckSchedulingTimes new.
 	allFactory := GtRrChecksFactory new.
-	(GtRlChecksRunner dedicatedReleaseBranchExamplesFactorySkipping: #())
+	(GtRlChecksRunner
+		dedicatedReleaseBranchExamplesFactorySkipping: #()
+		schedulingTimes: schedulingTimes)
 		value: allFactory
 		value: GtRlChecksRunner new.
-	skippedPackage := self class package name.
 	skippingFactory := GtRrChecksFactory new.
 	(GtRlChecksRunner
-		dedicatedReleaseBranchExamplesFactorySkipping: {skippedPackage})
+		dedicatedReleaseBranchExamplesFactorySkipping: {skippedPackage name}
+		schedulingTimes: schedulingTimes)
 		value: skippingFactory
 		value: GtRlChecksRunner new.
-	self assert: skippingFactory tasks size < allFactory tasks size.
+	checkNames := [ :factory | 
+		((factory tasks select: [ :task | task isKindOf: GtRrExplicitExampleTask ])
+			flatCollect: #checkNames) asSet ].
+	allChecks := checkNames value: allFactory.
+	skippedClassNames := (skippedPackage definedClasses
+			flatCollect: [ :each | 
+				{each name.
+					each classSide name} ]) asSet.
+	skippedChecks := allChecks
+			select: [ :each | skippedClassNames includes: each key ].
+	self assert: skippedChecks isNotEmpty.
+	self
+		assert: (checkNames value: skippingFactory)
+		equals: (allChecks difference: skippedChecks).
 	^ skippingFactory
 ]
 
