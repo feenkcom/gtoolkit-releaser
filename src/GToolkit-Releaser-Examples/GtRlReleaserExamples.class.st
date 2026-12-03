@@ -12,12 +12,16 @@ Class {
 
 { #category : #'creation projects' }
 GtRlReleaserExamples >> addNewMethodNamed: methodSelector toProject: targetProject [
-
-	GtPharoCodeModifier current critical: [
-		targetProject baselineClass compileSilently: methodSelector,' 
+	GtPharoCodeModifier current
+		critical: [ GtPharoCodeModifier current
+				compileMethodSource: methodSelector
+						, ' 
 		"I am a new method"
-		^ 1 + 2 + 3' classified: 'new method'.
-		targetProject baselineClass package addMethod: targetProject baselineClass >> methodSelector ]
+		^ 1 + 2 + 3'
+				in: targetProject baselineClass
+				protocol: 'new method'.
+			targetProject baselineClass package
+				addMethod: targetProject baselineClass >> methodSelector ]
 ]
 
 { #category : #assertions }
@@ -65,35 +69,38 @@ GtRlReleaserExamples >> createBaselineForProjectNamed: projectName [
 
 { #category : #'creation baselines' }
 GtRlReleaserExamples >> createBaselineForProjectNamed: projectName withDependencies: baselineDependencies [
-	| methodSourceCode dependenciesCode baselineClass baselinePackage | 
-	
-	
-	baselinePackage := Package named: 'BaselineOf', projectName.
+	| methodSourceCode dependenciesCode baselineClass baselinePackage |
+	baselinePackage := Package named: 'BaselineOf' , projectName.
 	GtPharoCodeModifier registerPackage: baselinePackage.
-	
+
 	baselineClass := GtPharoCodeModifier current
-		createSubclassOf: BaselineOf
-		named: ('BaselineOf', projectName) asSymbol
-		package: ('BaselineOf', projectName) asSymbol .
-	
+			createSubclassOf: BaselineOf
+			named: ('BaselineOf' , projectName) asSymbol
+			package: ('BaselineOf' , projectName) asSymbol.
+
 	dependenciesCode := ''.
-	baselineDependencies do: [ :aDependency |
-		dependenciesCode := dependenciesCode, '
+	baselineDependencies
+		do: [ :aDependency | 
+			dependenciesCode := dependenciesCode
+					, '
 		spec 
-			baseline: ''', aDependency key ,''' with: [
-				spec repository: ''', aDependency value ,'''. ].' ].
-	
+			baseline: ''' , aDependency key
+					, ''' with: [
+				spec repository: ''' , aDependency value , '''. ].' ].
+
 	methodSourceCode := 'baseline: spec
 	<baseline>
-	spec for: #''common'' do: [',
-dependenciesCode,'
+	spec for: #''common'' do: [' , dependenciesCode
+			, '
 	].'.
-	
-	GtPharoCodeModifier current critical: [
-		baselineClass compileSilently: methodSourceCode classified: 'baseline' ].
-	
-	baselinePackage addMethod: baselineClass>>#baseline:.
-	
+
+	GtPharoCodeModifier current
+		compileMethodSource: methodSourceCode
+		in: baselineClass
+		protocol: 'baseline'.
+
+	baselinePackage addMethod: baselineClass >> #baseline:.
+
 	^ baselineClass
 ]
 
