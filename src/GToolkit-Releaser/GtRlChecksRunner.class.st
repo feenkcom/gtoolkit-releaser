@@ -438,6 +438,17 @@ GtRlChecksRunner >> gemstoneRemoteExamples [
 		configuring: self class gemstoneRemoteExamplesFactory.
 ]
 
+{ #category : #'gt - extensions' }
+GtRlChecksRunner >> gtClusterExamplesReportFor: anAction [
+	<gtAction>
+	^ anAction button
+		icon: BrGlamorousVectorIcons inspect;
+		tooltip: 'Open cluster examples report';
+		action: [ :element | 
+			jobs
+				ifNotEmpty: [ element phlow spawnObject: (GtRrClusterExamplesReport forJob: self initialJob) ] ]
+]
+
 { #category : #ui }
 GtRlChecksRunner >> gtErrorsFor: aView [
 	<gtView>
