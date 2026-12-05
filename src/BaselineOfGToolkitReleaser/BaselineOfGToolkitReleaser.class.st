@@ -190,16 +190,19 @@ BaselineOfGToolkitReleaser >> baseline: spec [
 	spec for: #'common' do: [
 		spec
 			baseline: 'DeepTraverser' with: [
-				spec repository: 'github://feenkcom/DeepTraverser:v1.1.219/src' ].
+				spec repository: 'github://feenkcom/DeepTraverser:v1.1.220/src' ].
 		spec
 			baseline: 'Beacon' with: [
 				spec repository: 'github://feenkcom/beacon-st:v0.5.129/src' ].
+		spec
+			baseline: 'GToolkitExamplesCommandLine' with: [
+				spec repository: 'github://feenkcom/gtoolkit-examples:v0.8.157/src' ].
 
 		spec package: 'GToolkit-PharoMigrations'.
 		spec package: 'GToolkit-Releaser-BaselineModel' with: [
 			spec requires: #(#'GToolkit-PharoMigrations') ].
 		spec package: 'GToolkit-Releaser' with: [
-			spec requires: #(#'GToolkit-Releaser-BaselineModel') ].
+			spec requires: #(#'GToolkit-Releaser-BaselineModel' #GToolkitExamplesCommandLine) ].
 		spec package: 'GToolkit-Releaser-IcebergExtensions' with: [
 			spec requires: #(#'GToolkit-Releaser') ].
 		spec package: 'GToolkit-Releaser-ExamplesExplorer' with: [
