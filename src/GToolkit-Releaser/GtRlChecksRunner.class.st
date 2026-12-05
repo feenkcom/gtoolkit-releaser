@@ -72,11 +72,19 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactory [
 
 { #category : #'examples - ci' }
 GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames [
-	"Answer a block that configures the supplied GtRrChecksFactory with the dedicatedReleaseBranch examples of all packages except aCollectionOfPackageNames"
+	"Answer a block that configures the factory with the release-branch examples outside the skipped packages."
+
+	^ self
+		dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames
+		schedulingTimes: nil
+]
+
+{ #category : #'examples - ci' }
+GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames schedulingTimes: aGtRrCheckSchedulingTimes [
+	"Configure the factory with the release-branch examples. Use the runner's scheduling times when none are supplied."
 
 	^ [ :checksFactory :rlRunner | 
 	| baselineProject packages allPackageNames classNames |
-	
 	rlRunner retryFailingExamples: true.
 	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
 
@@ -93,7 +101,8 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollec
 					collect: [ :each | each receiverClass instanceSide name ] ]) asSet.
 	classNames := classNames difference: (self soloTaskClasses collect: #name).
 
-	checksFactory schedulingTimes: rlRunner schedulingTimes.
+	checksFactory
+		schedulingTimes: (aGtRrCheckSchedulingTimes ifNil: [ rlRunner schedulingTimes ]).
 	checksFactory
 		addExampleClasses: (classNames collect: [ :className | self class environment at: className ]).
 	checksFactory groupTasksByTime.
@@ -569,7 +578,25 @@ GtRlChecksRunner >> initialJob: aGtRrChecksJob [
 { #category : #private }
 GtRlChecksRunner >> initialJobTaskCompleted: aTaskCompletedAnnouncement [
 
-	retryStrategy initialJobTaskCompleted: aTaskCompletedAnnouncement
+	retryStrategy initialJobTaskCompleted: aTaskCompletedAnnouncement.
+	"Log the activity to stdout for the CI tracker"
+
+	Stdio stdout
+		<< DateAndTime now asString;
+		<< ' completed ';
+		<< aTaskCompletedAnnouncement taskId asString;
+		lf.
+]
+
+{ #category : #private }
+GtRlChecksRunner >> initialJobTaskStarted: aTaskStartedAnnouncement [
+	"Log the activity to stdout for the CI tracker"
+
+	Stdio stdout
+		<< DateAndTime now asString;
+		<< ' started ';
+		<< aTaskStartedAnnouncement taskId asString;
+		lf.
 ]
 
 { #category : #initialization }
@@ -953,6 +980,10 @@ GtRlChecksRunner >> startInitialJob: aGtRrChecksJob [
 		[ stats 
 			state: #running;
 			total: aGtRrChecksJob numberOfChecks.
+		aGtRrChecksJob
+			when: GtRrTaskStartedAnnouncement
+			send: #initialJobTaskStarted:
+			to: self.
 		aGtRrChecksJob
 			when: GtRrTaskCompletedAnnouncement
 			send: #initialJobTaskCompleted:
