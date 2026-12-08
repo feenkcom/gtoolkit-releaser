@@ -36,8 +36,7 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 
 { #category : #private }
 GtRlParallelExamplesCommandLineHandler >> saveChecksRunner: runner [ 
-	"STON out the supplied GtRlChecksRunner.
-	Currently this is best effort, without failure reporting"
+	"STON out the supplied GtRlChecksRunner."
 	| basename |
 
 	basename := String streamContents: [ :stream | 
@@ -49,7 +48,13 @@ GtRlParallelExamplesCommandLineHandler >> saveChecksRunner: runner [
 				<< '.ston' ].
 	[ runner stonToFile: basename asFileReference ]
 		on: Error
-		do: [ :ex | ]
+		do: [ :ex |
+			(basename asFileReference withExtension: 'err.log') writeStreamDo: [ :stream |
+				stream
+					<< ex description asString; lf;
+					<< (ex messageText ifNil: [ '' ]) asString; lf;
+					lf;
+					<< ex stackString ] ]
 ]
 
 { #category : #private }
