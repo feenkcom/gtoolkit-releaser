@@ -19,10 +19,12 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	(self hasOption: 'disable-deprecation-rewrites')
 		ifTrue: [ Deprecation activateTransformations: false ].
 	GtLOnDemandMcpServer uniqueInstanceOnAddress: #[127 0 0 1].
+	self saveMcpServerPortFor: GtLOnDemandMcpServer uniqueInstance.
 	runner := GtRlChecksRunner
 			ciExamplesSkipping: (self packagesToSkip collect: [ :each | each asSymbol ]) asArray.
 	[ runner stats state = #finished or: [ runner ciInitializationFailed ] ]
 		whileFalse: [ (Delay forSeconds: 1) wait ].
+	self saveChecksRunner: runner.
 	runner ciInitializationFailed
 		ifTrue: [ ^ self exitFailure: 'Parallel examples failed during initialization' ].
 	runner stats state = #finished
@@ -30,6 +32,38 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	failed := self writeReportFor: runner.
 	failed ifTrue: [ ^ self exitFailure: 'Parallel examples failed' ].
 	^ self exitSuccess
+]
+
+{ #category : #private }
+GtRlParallelExamplesCommandLineHandler >> saveChecksRunner: runner [ 
+	"STON out the supplied GtRlChecksRunner.
+	Currently this is best effort, without failure reporting"
+	| basename |
+
+	basename := String streamContents: [ :stream | 
+			stream
+				<< 'rlChecksRunner-';
+				<< Date today yyyymmdd;
+				<< '-';
+				<< Time now hhmm24;
+				<< '.ston' ].
+	[ runner stonToFile: basename asFileReference ]
+		on: Error
+		do: [ :ex | ]
+]
+
+{ #category : #private }
+GtRlParallelExamplesCommandLineHandler >> saveMcpServerPortFor: aGtLMcpServer [
+	| address |
+	
+	'mcp-server.txt' asFileReference writeStreamDo: [ :stream |
+	stream << 'Started on-demand MCP server'.
+	address := aGtLMcpServer bindingAddress ifNil: [ SocketAddress zero ].
+	stream
+		<< ' on ';
+		<< (NetNameResolver stringFromAddress: address);
+		nextPut: $:;
+		print: aGtLMcpServer port ]
 ]
 
 { #category : #reporting }

@@ -1044,6 +1044,15 @@ GtRlChecksRunner >> stats [
 	^ stats
 ]
 
+{ #category : #serializing }
+GtRlChecksRunner >> stonToFile: aFileReference [
+	^ aFileReference
+		writeStreamDo: [ :stream | 
+			(GtRlChecksRunnerStonWriter on: stream)
+				prettyPrint: true;
+				nextPut: self ]
+]
+
 { #category : #control }
 GtRlChecksRunner >> stopRunners [
 
