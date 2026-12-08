@@ -18,6 +18,7 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	self activateHelp ifTrue: [ ^ self ].
 	(self hasOption: 'disable-deprecation-rewrites')
 		ifTrue: [ Deprecation activateTransformations: false ].
+	GtLOnDemandMcpServer uniqueInstanceOnAddress: #[127 0 0 1].
 	runner := GtRlChecksRunner
 			ciExamplesSkipping: (self packagesToSkip collect: [ :each | each asSymbol ]) asArray.
 	[ runner stats state = #finished or: [ runner ciInitializationFailed ] ]
