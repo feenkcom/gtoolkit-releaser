@@ -498,6 +498,17 @@ GtRlChecksRunner >> gtHeadlessWorkerSummaryFor: aView [
 		view: #gtSummaryFor:
 ]
 
+{ #category : #ui }
+GtRlChecksRunner >> gtLiveFor: aView [
+	<gtView>
+
+	^ aView forward
+		  title: 'Summary';
+		  priority: 10;
+		  object: [ stats ];
+		  view: #gtSummaryFor:
+]
+
 { #category : #'gt - views' }
 GtRlChecksRunner >> gtRetriedExamplesFor: aView [
 	<gtView>
@@ -530,17 +541,6 @@ GtRlChecksRunner >> gtRunningJobsFor: aView [
 		priority: 40;
 		items: [ jobs reject: #isFinished ];
 		actionUpdateButton
-]
-
-{ #category : #ui }
-GtRlChecksRunner >> gtSummaryFor: aView [
-	<gtView>
-
-	^ aView forward
-		  title: 'Summary';
-		  priority: 10;
-		  object: [ stats ];
-		  view: #gtSummaryFor:
 ]
 
 { #category : #views }
