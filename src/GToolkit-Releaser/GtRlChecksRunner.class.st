@@ -438,6 +438,17 @@ GtRlChecksRunner >> gemstoneRemoteExamples [
 		configuring: self class gemstoneRemoteExamplesFactory.
 ]
 
+{ #category : #'gt - extensions' }
+GtRlChecksRunner >> gtClusterExamplesReportFor: anAction [
+	<gtAction>
+	^ anAction button
+		icon: BrGlamorousVectorIcons inspect;
+		tooltip: 'Open cluster examples report';
+		action: [ :element | 
+			jobs
+				ifNotEmpty: [ element phlow spawnObject: (GtRrClusterExamplesReport forJob: self initialJob) ] ]
+]
+
 { #category : #ui }
 GtRlChecksRunner >> gtErrorsFor: aView [
 	<gtView>
@@ -1031,6 +1042,15 @@ GtRlChecksRunner >> startRunners [
 { #category : #private }
 GtRlChecksRunner >> stats [
 	^ stats
+]
+
+{ #category : #serializing }
+GtRlChecksRunner >> stonToFile: aFileReference [
+	^ aFileReference
+		writeStreamDo: [ :stream | 
+			(GtRlChecksRunnerStonWriter on: stream)
+				prettyPrint: true;
+				nextPut: self ]
 ]
 
 { #category : #control }
