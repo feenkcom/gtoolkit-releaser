@@ -53,6 +53,21 @@ GtRlChecksRunner class >> ciExamplesSkipping: aCollectionOfPackageNames [
 		configuring: (self dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames)
 ]
 
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> configurationForMachineName: aMachineName [
+	| matchingConfigurations |
+	aMachineName ifNil: [ ^ self defaultMachineConfiguration ].
+	matchingConfigurations := self machineConfigurations
+			select: [ :each | aMachineName includesSubstring: each key caseSensitive: true ].
+	matchingConfigurations size = 1 ifFalse: [ ^ self defaultMachineConfiguration ].
+	^ matchingConfigurations first value
+]
+
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> daffyDuckMachineConfiguration [
+	^ [ :checksFactory :rlRunner |  ]
+]
+
 { #category : #'instance creation' }
 GtRlChecksRunner class >> dedicatedReleaseBranchExamples [
 	"Run the dedicated release branch examples"
@@ -112,6 +127,11 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollec
 	checksFactory ]
 ]
 
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> defaultMachineConfiguration [
+	^ [ :checksFactory :rlRunner |  ]
+]
+
 { #category : #'instance creation' }
 GtRlChecksRunner class >> defaultSkippedPackageNames [
 	"Package names are Symbols: the users compare this list with package names (difference:, asSet =)"
@@ -128,10 +148,19 @@ GtRlChecksRunner class >> defaultSkippedPackageNames [
 	)
 ]
 
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> gemstoneExamplesMachineConfiguration [
+	^ [ :checksFactory :rlRunner |  ]
+]
+
 { #category : #'instance creation' }
 GtRlChecksRunner class >> gemstoneRemoteExamplesFactory [
 
 	^ [ :checksFactory :rlRunner |
+
+	rlRunner retryFailingExamples: true.
+	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
+
 	checksFactory
 		retryStrategy: GtRlChecksRunnerWorkerOnlyRetryStrategy new;
 		addExamplePackages: {'GToolkit-RemoteExamples-GemStone' asPackage}.
@@ -238,6 +267,19 @@ GtRlChecksRunner class >> knownFailures [
 	}
 ]
 
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> machineConfigurations [
+	^ {'daffy-duck' -> self daffyDuckMachineConfiguration.
+		'scooby-doo' -> self scoobyDooMachineConfiguration.
+		'peter-pan' -> self peterPanMachineConfiguration.
+		'gemstone-examples' -> self gemstoneExamplesMachineConfiguration}
+]
+
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> peterPanMachineConfiguration [
+	^ [ :checksFactory :rlRunner |  ]
+]
+
 { #category : #'instance creation' }
 GtRlChecksRunner class >> preCommitExamples [
 	"Run the dedicated release branch examples, 
@@ -290,6 +332,14 @@ GtRlChecksRunner class >> remoteRunnerFactory [
 	factory addExampleTestNames: 
 		(examples collect: [ :each | each providerClass name -> each selector ]).
 	^ factory
+]
+
+{ #category : #'machine configuration' }
+GtRlChecksRunner class >> scoobyDooMachineConfiguration [
+	^ [ :checksFactory :rlRunner | 
+		Stdio stdout
+			<< 'scooby-doo checks runner configuration';
+			lf; flush ]
 ]
 
 { #category : #accessing }
