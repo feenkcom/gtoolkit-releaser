@@ -129,7 +129,10 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollec
 
 { #category : #'machine configuration' }
 GtRlChecksRunner class >> defaultMachineConfiguration [
-	^ [ :checksFactory :rlRunner |  ]
+	^ [ :checksFactory :rlRunner | 
+		Stdio stdout
+			<< 'default checks runner configuration';
+			lf; flush]
 ]
 
 { #category : #'instance creation' }
