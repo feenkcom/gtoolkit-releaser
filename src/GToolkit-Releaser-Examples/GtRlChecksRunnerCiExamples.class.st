@@ -212,6 +212,31 @@ GtRlChecksRunnerCiExamples >> junitReportForAllOutcomes [
 	^ document
 ]
 
+{ #category : #examples }
+GtRlChecksRunnerCiExamples >> parallelExamplesCommandLineHandlerIsDiscoverable [
+	<gtExample>
+	| handlers |
+	handlers := CommandLineHandler allHandlers.
+	self assert: GtRlParallelCommandLineHandler isAbstract.
+	self assert: (handlers includes: GtRlParallelCommandLineHandler) not.
+	self assert: (handlers includes: GtRlParallelExamplesCommandLineHandler).
+	self
+		assert: GtRlParallelExamplesCommandLineHandler commandName
+		equals: 'parallelReleaseBranchExamples'.
+	^ GtRlParallelExamplesCommandLineHandler
+]
+
+{ #category : #examples }
+GtRlChecksRunnerCiExamples >> parallelGemStoneExamplesCommandLineHandlerIsDiscoverable [
+	<gtExample>
+	| commandLine handler |
+	commandLine := CommandLineArguments
+			withArguments: #('parallelGemStoneExamples').
+	handler := (PharoCommandLineHandler commandLine: commandLine) selectedHandler.
+	self assert: handler equals: GtRlParallelGemStoneCommandLineHandler.
+	^ handler
+]
+
 { #category : #'examples - machine configuration' }
 GtRlChecksRunnerCiExamples >> peterPanMachineConfiguration [
 	<gtExample>

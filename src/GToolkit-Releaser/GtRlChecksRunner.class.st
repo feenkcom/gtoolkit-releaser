@@ -157,6 +157,10 @@ GtRlChecksRunner class >> gemstoneExamplesMachineConfiguration [
 GtRlChecksRunner class >> gemstoneRemoteExamplesFactory [
 
 	^ [ :checksFactory :rlRunner |
+
+	rlRunner retryFailingExamples: true.
+	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
+
 	checksFactory
 		retryStrategy: GtRlChecksRunnerWorkerOnlyRetryStrategy new;
 		addExamplePackages: {'GToolkit-RemoteExamples-GemStone' asPackage}.
@@ -333,7 +337,9 @@ GtRlChecksRunner class >> remoteRunnerFactory [
 { #category : #'machine configuration' }
 GtRlChecksRunner class >> scoobyDooMachineConfiguration [
 	^ [ :checksFactory :rlRunner | 
-		StringSignal emit: 'scooby-doo checks runner configuration' ]
+		Stdio stdout
+			<< 'scooby-doo checks runner configuration';
+			lf; flush ]
 ]
 
 { #category : #accessing }
