@@ -20,8 +20,12 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 		ifTrue: [ Deprecation activateTransformations: false ].
 	GtLOnDemandMcpServer uniqueInstanceOnAddress: #[127 0 0 1].
 	self saveMcpServerPortFor: GtLOnDemandMcpServer uniqueInstance.
-	runner := GtRlChecksRunner
-			ciExamplesSkipping: (self packagesToSkip collect: [ :each | each asSymbol ]) asArray.
+	runner := GtRlChecksRunner ciExamplesRunner.
+	self setMaxWorkersFor: runner.
+	runner
+		startChecksFactory: GtRrChecksFactory new
+		configuring: (runner class dedicatedReleaseBranchExamplesFactorySkipping:
+			(self packagesToSkip collect: [ :each | each asSymbol ]) asArray).
 	[ runner stats state = #finished or: [ runner ciInitializationFailed ] ]
 		whileFalse: [ (Delay forSeconds: 1) wait ].
 	self saveChecksRunner: runner.
@@ -69,6 +73,15 @@ GtRlParallelExamplesCommandLineHandler >> saveMcpServerPortFor: aGtLMcpServer [
 		<< (NetNameResolver stringFromAddress: address);
 		nextPut: $:;
 		print: aGtLMcpServer port ]
+]
+
+{ #category : #private }
+GtRlParallelExamplesCommandLineHandler >> setMaxWorkersFor: runner [
+	"Set the maximum number of workers in the RemoteRunner's workerManager"
+	
+	runner workerRunner
+		managerStartupAndShutdown workerManager workerCountCalculator
+			maxWorkers: 3.
 ]
 
 { #category : #reporting }
