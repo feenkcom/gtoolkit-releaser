@@ -14,7 +14,7 @@ GtRlParallelExamplesCommandLineHandler class >> commandName [
 
 { #category : #running }
 GtRlParallelExamplesCommandLineHandler >> activate [
-	| runner failed |
+	| runner machineConfiguration failed |
 	self activateHelp ifTrue: [ ^ self ].
 	(self hasOption: 'disable-deprecation-rewrites')
 		ifTrue: [ Deprecation activateTransformations: false ].
@@ -22,10 +22,13 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	self saveMcpServerPortFor: GtLOnDemandMcpServer uniqueInstance.
 	runner := GtRlChecksRunner ciExamplesRunner.
 	self setMaxWorkersFor: runner.
+	machineConfiguration := runner class
+			configurationForMachineName: GtRlEc2MachineName current.
 	runner
 		startChecksFactory: GtRrChecksFactory new
-		configuring: (runner class dedicatedReleaseBranchExamplesFactorySkipping:
-			(self packagesToSkip collect: [ :each | each asSymbol ]) asArray).
+		configuring: (self
+				checksFactoryConfigurationFor: runner class
+				machineConfiguration: machineConfiguration).
 	[ runner stats state = #finished or: [ runner ciInitializationFailed ] ]
 		whileFalse: [ (Delay forSeconds: 1) wait ].
 	self saveChecksRunner: runner.
@@ -36,6 +39,17 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	failed := self writeReportFor: runner.
 	failed ifTrue: [ ^ self exitFailure: 'Parallel examples failed' ].
 	^ self exitSuccess
+]
+
+{ #category : #private }
+GtRlParallelExamplesCommandLineHandler >> checksFactoryConfigurationFor: aRunnerClass machineConfiguration: aMachineConfiguration [
+	| standardConfiguration |
+	standardConfiguration := aRunnerClass
+			dedicatedReleaseBranchExamplesFactorySkipping: (self packagesToSkip collect: [ :each | each asSymbol ]) asArray.
+	^ [ :checksFactory :rlRunner | 
+	standardConfiguration value: checksFactory value: rlRunner.
+	aMachineConfiguration value: checksFactory value: rlRunner.
+	checksFactory ]
 ]
 
 { #category : #private }

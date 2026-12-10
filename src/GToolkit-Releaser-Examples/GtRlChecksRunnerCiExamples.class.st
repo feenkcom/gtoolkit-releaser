@@ -4,8 +4,17 @@ Examples for the Jenkins parallel example selection. They verify that {{gtClass:
 Class {
 	#name : #GtRlChecksRunnerCiExamples,
 	#superclass : #Object,
-	#category : #'GToolkit-Releaser-ChecksRunner-Examples'
+	#category : #'GToolkit-Releaser-Examples'
 }
+
+{ #category : #asserting }
+GtRlChecksRunnerCiExamples >> assertMachineConfiguration: anExpectedBlock for: aMachineName [
+	| configuration |
+	configuration := GtRlChecksRunner configurationForMachineName: aMachineName.
+	self assert: configuration numArgs equals: 2.
+	self assert: configuration compiledBlock == anExpectedBlock compiledBlock.
+	^ configuration
+]
 
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
@@ -17,6 +26,58 @@ GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
 		description: [ 'Worker runner pool size is: {1}'
 				format: {runner workerRunner managerStartupAndShutdown poolSize} ].
 	^ runner
+]
+
+{ #category : #examples }
+GtRlChecksRunnerCiExamples >> cliMachineConfigurationRunsAfterReleaseBranchConfiguration [
+	<gtExample>
+	<timeLimit: 180000>
+	| handler runner factory skippedPackage configuration calls customSchedulingTimes tasksAtCustomization checkNames |
+	skippedPackage := self class package.
+	handler := GtRlParallelExamplesCommandLineHandler
+			commandLine: (CommandLineArguments withArguments: {'--skip-packages=' , skippedPackage name}).
+	runner := GtRlChecksRunner new.
+	factory := GtRrChecksFactory new.
+	calls := 0.
+	customSchedulingTimes := GtRrCheckSchedulingTimes new.
+
+	configuration := handler
+			checksFactoryConfigurationFor: runner class
+			machineConfiguration: [ :aFactory :aRunner | 
+				calls := calls + 1.
+				self assert: aFactory == factory.
+				self assert: aRunner == runner.
+				self assert: aRunner retryFailingExamples.
+				self assert: aFactory schedulingTimes == aRunner schedulingTimes.
+				tasksAtCustomization := aFactory tasks.
+				aFactory schedulingTimes: customSchedulingTimes.
+				nil ].
+	self assert: configuration numArgs equals: 2.
+	self assert: calls equals: 0.
+	self assert: (configuration value: factory value: runner) == factory.
+	self assert: calls equals: 1.
+	self assert: factory schedulingTimes == customSchedulingTimes.
+	self assert: factory tasks equals: tasksAtCustomization.
+
+	self
+		assert: ((tasksAtCustomization select: [ :task | task isKindOf: GtRrClassExampleTask ])
+				collect: #exampleClassName) asArray
+		equals: (runner class soloTaskClasses collect: #name).
+	checkNames := (tasksAtCustomization
+			select: [ :task | task isKindOf: GtRrExplicitExampleTask ])
+			flatCollect: #checkNames.
+	self assert: checkNames isNotEmpty.
+	self assert: (checkNames noneSatisfy: [ :each | each key = self class name ]).
+	^ factory
+]
+
+{ #category : #'examples - machine configuration' }
+GtRlChecksRunnerCiExamples >> daffyDuckMachineConfiguration [
+	<gtExample>
+	| configuration |
+	configuration := GtRlChecksRunner daffyDuckMachineConfiguration.
+	self assertMachineConfiguration: configuration for: 'daffy-duck'.
+	^ self assertMachineConfiguration: configuration for: 'ci-daffy-duck-01'
 ]
 
 { #category : #examples }
@@ -74,6 +135,30 @@ GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryStartsWithSoloTasks [
 	^ factory
 ]
 
+{ #category : #'examples - machine configuration' }
+GtRlChecksRunnerCiExamples >> fallbackMachineConfiguration [
+	<gtExample>
+	| configuration |
+	configuration := GtRlChecksRunner defaultMachineConfiguration.
+	{nil.
+		''.
+		Character tab asString.
+		'ci-unrecognized-01'.
+		'ci-DAFFY-DUCK-01'.
+		'ci-daffy-duck-scooby-doo-01'}
+		do: [ :each | self assertMachineConfiguration: configuration for: each ].
+	^ configuration
+]
+
+{ #category : #'examples - machine configuration' }
+GtRlChecksRunnerCiExamples >> gemstoneExamplesMachineConfiguration [
+	<gtExample>
+	| configuration |
+	configuration := GtRlChecksRunner gemstoneExamplesMachineConfiguration.
+	self assertMachineConfiguration: configuration for: 'gemstone-examples'.
+	^ self assertMachineConfiguration: configuration for: 'ci-gemstone-examples-01'
+]
+
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> initializationFailureIsDetected [
 	<gtExample>
@@ -125,4 +210,22 @@ GtRlChecksRunnerCiExamples >> junitReportForAllOutcomes [
 	self assert: (xml includesSubstring: 'bad &lt;value>').
 	self assert: document notNil.
 	^ document
+]
+
+{ #category : #'examples - machine configuration' }
+GtRlChecksRunnerCiExamples >> peterPanMachineConfiguration [
+	<gtExample>
+	| configuration |
+	configuration := GtRlChecksRunner peterPanMachineConfiguration.
+	self assertMachineConfiguration: configuration for: 'peter-pan'.
+	^ self assertMachineConfiguration: configuration for: 'ci-peter-pan-01'
+]
+
+{ #category : #'examples - machine configuration' }
+GtRlChecksRunnerCiExamples >> scoobyDooMachineConfiguration [
+	<gtExample>
+	| configuration |
+	configuration := GtRlChecksRunner scoobyDooMachineConfiguration.
+	self assertMachineConfiguration: configuration for: 'scooby-doo'.
+	^ self assertMachineConfiguration: configuration for: 'ci-scooby-doo-01'
 ]

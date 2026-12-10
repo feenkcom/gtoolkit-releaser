@@ -1,7 +1,7 @@
 Class {
 	#name : #GtRlChecksRunnerExamples,
 	#superclass : #Object,
-	#category : #'GToolkit-Releaser-ChecksRunner-Examples'
+	#category : #'GToolkit-Releaser-Examples'
 }
 
 { #category : #examples }
