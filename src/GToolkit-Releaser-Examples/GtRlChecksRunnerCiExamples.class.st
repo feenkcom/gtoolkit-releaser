@@ -7,15 +7,6 @@ Class {
 	#category : #'GToolkit-Releaser-Examples'
 }
 
-{ #category : #asserting }
-GtRlChecksRunnerCiExamples >> assertMachineConfiguration: anExpectedBlock for: aMachineName [
-	| configuration |
-	configuration := GtRlChecksRunner configurationForMachineName: aMachineName.
-	self assert: configuration numArgs equals: 2.
-	self assert: configuration compiledBlock == anExpectedBlock compiledBlock.
-	^ configuration
-]
-
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
 	<gtExample>
@@ -71,15 +62,6 @@ GtRlChecksRunnerCiExamples >> cliMachineConfigurationRunsAfterReleaseBranchConfi
 	^ factory
 ]
 
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> daffyDuckMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner daffyDuckMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'daffy-duck'.
-	^ self assertMachineConfiguration: configuration for: 'ci-daffy-duck-01'
-]
-
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryHonorsSkippedPackages [
 	<gtExample>
@@ -133,30 +115,6 @@ GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryStartsWithSoloTasks [
 		assert: (firstTasks collect: #exampleClassName) asArray
 		equals: (soloClasses collect: #name).
 	^ factory
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> fallbackMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner defaultMachineConfiguration.
-	{nil.
-		''.
-		Character tab asString.
-		'ci-unrecognized-01'.
-		'ci-DAFFY-DUCK-01'.
-		'ci-daffy-duck-scooby-doo-01'}
-		do: [ :each | self assertMachineConfiguration: configuration for: each ].
-	^ configuration
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> gemstoneExamplesMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner gemstoneExamplesMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'gemstone-examples'.
-	^ self assertMachineConfiguration: configuration for: 'ci-gemstone-examples-01'
 ]
 
 { #category : #examples }
@@ -235,22 +193,4 @@ GtRlChecksRunnerCiExamples >> parallelGemStoneExamplesCommandLineHandlerIsDiscov
 	handler := (PharoCommandLineHandler commandLine: commandLine) selectedHandler.
 	self assert: handler equals: GtRlParallelGemStoneCommandLineHandler.
 	^ handler
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> peterPanMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner peterPanMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'peter-pan'.
-	^ self assertMachineConfiguration: configuration for: 'ci-peter-pan-01'
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> scoobyDooMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner scoobyDooMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'scooby-doo'.
-	^ self assertMachineConfiguration: configuration for: 'ci-scooby-doo-01'
 ]
