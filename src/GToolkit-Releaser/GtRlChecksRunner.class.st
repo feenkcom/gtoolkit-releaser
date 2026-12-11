@@ -365,6 +365,32 @@ GtRlChecksRunner >> checkNames [
 	^ self initialJob checkNames
 ]
 
+{ #category : #accessing }
+GtRlChecksRunner >> checkResultNamed: aCheckName [
+	^ self
+		critical: [ | result previous |
+			result := checkResults at: aCheckName ifAbsent: [ nil ].
+			(result isKindOf: GtRlCheckResult)
+				ifTrue: [ result ]
+				ifFalse: [ previous := result
+							ifNil: [ checkSkips removeKey: aCheckName ifAbsent: [ #() ] ].
+					result := GtRlCheckResult new
+							checkName: aCheckName;
+							yourself.
+					previous
+						do: [ :each | 
+							| task |
+							task := taskResults
+									detect: [ :entry | (entry taskResult ifNil: [ #() ]) anySatisfy: [ :check | check == each ] ]
+									ifNone: [ nil ].
+							result
+								addAnnouncement: each
+								task: task
+								logs: (task ifNil: [ #() ] ifNotNil: [ self logReferencesForTask: task ]) ].
+					checkResults at: aCheckName put: result.
+					result ] ]
+]
+
 { #category : #initialization }
 GtRlChecksRunner >> checksFactory: aGtRrChecksFactory [
 	"Renamed to #startChecksFactory:"
@@ -386,6 +412,7 @@ GtRlChecksRunner >> ciResults [
 					| results |
 					results := checkResults
 							at: name
+							ifPresent: [ :value | (self checkResultNamed: name) announcements ]
 							ifAbsent: [ checkSkips at: name ifAbsent: [ #() ] ].
 					name -> (results isEmpty ifTrue: [ nil ] ifFalse: [ results last ]) ] ]
 ]
@@ -492,38 +519,37 @@ GtRlChecksRunner >> gtClusterExamplesReportFor: anAction [
 { #category : #ui }
 GtRlChecksRunner >> gtErrorsFor: aView [
 	<gtView>
-
 	^ aView list
 		title: 'Errors';
 		priority: 21;
+		question: 'Which check results explain the current errors?';
 		items: [ self errorResults ];
+		send: [ :announcement | self checkResultNamed: announcement checkName ];
 		actionUpdateButton
 ]
 
 { #category : #ui }
 GtRlChecksRunner >> gtFailuresByPackageFor: aView [
 	<gtView>
-
 	^ aView columnedList
 		title: 'Failures by package';
 		priority: 40;
-		items: [ self failuresByPackage associations
-			sorted: #name ascending ];
+		items: [ self failuresByPackage associations sorted: #name ascending ];
 		column: 'Package' text: [ :item | item key ];
 		column: 'Number' text: [ :item | item value size ];
-		send: [ :item | item value collect: [ :each |
-			checkResults at: each ] ];
+		send: [ :item | item value collect: [ :each | self checkResultNamed: each ] ];
 		actionUpdateButton
 ]
 
 { #category : #ui }
 GtRlChecksRunner >> gtFailuresFor: aView [
 	<gtView>
-
 	^ aView list
 		title: 'Failures';
 		priority: 20;
+		question: 'Which check results explain the current failures?';
 		items: [ self failureResults ];
+		send: [ :announcement | self checkResultNamed: announcement checkName ];
 		actionUpdateButton
 ]
 
@@ -674,6 +700,38 @@ GtRlChecksRunner >> jobCompleted: aJobCompletedAnnouncement [
 			ifFalse: [ false ].
 		allFinished ifTrue: [ self finishUp ] ].
 	stats notifyUpdate.
+]
+
+{ #category : #private }
+GtRlChecksRunner >> logReferencesForTask: aTaskAnnouncement [
+	| attributes paths isLocal startup manager index directory prefix |
+	attributes := aTaskAnnouncement executionData workerAttributes.
+	attributes ifNil: [ ^ #() ].
+	paths := attributes at: #workerLogPaths ifAbsent: [ Dictionary new ].
+	isLocal := (attributes at: #workerIpAddress ifAbsent: [ nil ]) = '127.0.0.1'.
+	startup := workerRunner ifNotNil: [ workerRunner managerStartupAndShutdown ].
+	(startup isKindOf: GtRrLocalManagerStartupAndShutdown)
+		ifTrue: [ manager := startup workerManager.
+			index := attributes at: #gtRrWorkerIndex ifAbsent: [ nil ].
+			directory := attributes at: #workingDirectory ifAbsent: [ nil ].
+			(manager notNil
+				and: [ index notNil
+						and: [ directory = manager settings workingDirectory resolve fullName ] ])
+				ifTrue: [ isLocal := true.
+					prefix := (directory asFileReference / 'workerLogs'
+							/ (manager logPrefix , '.' , index)) fullName.
+					paths := paths copy.
+					paths at: #stdouterr put: (manager logFileForIndex: index) fullName.
+					paths at: #beacon ifAbsentPut: [ prefix , '.beacon.log' ].
+					paths at: #PharoDebug ifAbsentPut: [ prefix , '.PharoDebug.log' ] ] ].
+	^ paths associations
+		collect: [ :entry | 
+			GtRlCheckLogReference new
+				kind: entry key;
+				path: entry value;
+				workerAttributes: attributes copy;
+				local: isLocal;
+				yourself ]
 ]
 
 { #category : #reporting }
@@ -854,12 +912,9 @@ GtRlChecksRunner >> queueInImage: anAssociation timeout: taskTimeout [
 
 { #category : #accessing }
 GtRlChecksRunner >> resultsForClassNames: aCollection [
-	| keys |
-
-	keys := self checkNames select: [ :assoc |
-		aCollection includes: assoc key ].
-	^ keys collect: [ :key |
-		checkResults at: key ].
+	^ self
+		critical: [ (self checkNames select: [ :name | aCollection includes: name key ])
+				collect: [ :name | self checkResultNamed: name ] ]
 ]
 
 { #category : #accessing }
@@ -1110,11 +1165,18 @@ GtRlChecksRunner >> storeCheckFailure: result [
 
 { #category : #private }
 GtRlChecksRunner >> storeCheckResult: result [
+	self storeCheckResult: result task: nil
+]
+
+{ #category : #private }
+GtRlChecksRunner >> storeCheckResult: result task: aTaskAnnouncement [
 	self
-		critical: [ (checkResults
-				at: result checkName
-				ifAbsentPut: [ checkSkips removeKey: result checkName ifAbsent: [ OrderedCollection new ] ])
-				add: result ]
+		critical: [ (self checkResultNamed: result checkName)
+				addAnnouncement: result
+				task: aTaskAnnouncement
+				logs: (aTaskAnnouncement
+						ifNil: [ #() ]
+						ifNotNil: [ self logReferencesForTask: aTaskAnnouncement ]) ]
 ]
 
 { #category : #private }
@@ -1122,7 +1184,7 @@ GtRlChecksRunner >> storeTaskResults: aTaskFinishedAnnouncement [
 	self
 		critical: [ self addTaskResult: aTaskFinishedAnnouncement.
 			(aTaskFinishedAnnouncement taskResult ifNil: [ #() ])
-				do: [ :result | self storeCheckResult: result ] ]
+				do: [ :result | self storeCheckResult: result task: aTaskFinishedAnnouncement ] ]
 ]
 
 { #category : #private }
