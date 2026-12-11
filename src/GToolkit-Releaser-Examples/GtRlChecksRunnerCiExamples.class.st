@@ -8,9 +8,9 @@ Class {
 }
 
 { #category : #asserting }
-GtRlChecksRunnerCiExamples >> assertMachineConfiguration: anExpectedBlock for: aMachineName [
+GtRlChecksRunnerCiExamples >> assertMachineConfiguration: anExpectedBlock forInstanceId: anInstanceId [
 	| configuration |
-	configuration := GtRlChecksRunner configurationForMachineName: aMachineName.
+	configuration := GtRlChecksRunner configurationForInstanceId: anInstanceId.
 	self assert: configuration numArgs equals: 2.
 	self assert: configuration compiledBlock == anExpectedBlock compiledBlock.
 	^ configuration
@@ -69,15 +69,6 @@ GtRlChecksRunnerCiExamples >> cliMachineConfigurationRunsAfterReleaseBranchConfi
 	self assert: checkNames isNotEmpty.
 	self assert: (checkNames noneSatisfy: [ :each | each key = self class name ]).
 	^ factory
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> daffyDuckMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner daffyDuckMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'daffy-duck'.
-	^ self assertMachineConfiguration: configuration for: 'ci-daffy-duck-01'
 ]
 
 { #category : #examples }
@@ -142,21 +133,14 @@ GtRlChecksRunnerCiExamples >> fallbackMachineConfiguration [
 	configuration := GtRlChecksRunner defaultMachineConfiguration.
 	{nil.
 		''.
-		Character tab asString.
-		'ci-unrecognized-01'.
-		'ci-DAFFY-DUCK-01'.
-		'ci-daffy-duck-scooby-doo-01'}
-		do: [ :each | self assertMachineConfiguration: configuration for: each ].
+		'i-11111111111111111'.
+		'i-006cdaed5f1e0323'.
+		'i-006CDAED5F1E0323C'.
+		'i-006cdaed5f1e0323c' , String lf.
+		'prefix-i-006cdaed5f1e0323c'.
+		'ci-scooby-doo-01'}
+		do: [ :each | self assertMachineConfiguration: configuration forInstanceId: each ].
 	^ configuration
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> gemstoneExamplesMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner gemstoneExamplesMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'gemstone-examples'.
-	^ self assertMachineConfiguration: configuration for: 'ci-gemstone-examples-01'
 ]
 
 { #category : #examples }
@@ -215,20 +199,20 @@ GtRlChecksRunnerCiExamples >> junitReportForAllOutcomes [
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> machineConfigurationDiagnostics [
 	<gtExample>
-	| diagnostics name configuration |
+	| diagnostics |
 	diagnostics := ByteArray new writeStream.
-	name := 'ci-scooby-doo-' , (Character codePoint: 955) asString , String lf.
-	configuration := GtRlChecksRunner
-			configurationForMachineName: name
-			loggingTo: diagnostics.
-	self
-		assert: configuration compiledBlock
-				== GtRlChecksRunner scoobyDooMachineConfiguration compiledBlock.
+	{'i-006cdaed5f1e0323c'.
+		'i-11111111111111111'.
+		nil}
+		do: [ :instanceId | GtRlChecksRunner configurationForInstanceId: instanceId loggingTo: diagnostics ].
 	self
 		assert: diagnostics contents utf8Decoded
-		equals: 'Checks runner machine name "ci-scooby-doo-'
-				, (Character codePoint: 955) asString
-				, '\n", matching configuration keys ["scooby-doo"]' , String lf.
+		equals: 'Checks runner EC2 instance ID "i-006cdaed5f1e0323c", selected configuration "scooby-doo"'
+				, String lf
+				, 'Checks runner EC2 instance ID "i-11111111111111111", selected configuration "default"'
+				, String lf
+				, 'Checks runner EC2 instance ID null, selected configuration "default"'
+				, String lf.
 	^ diagnostics contents utf8Decoded
 ]
 
@@ -258,19 +242,9 @@ GtRlChecksRunnerCiExamples >> parallelGemStoneExamplesCommandLineHandlerIsDiscov
 ]
 
 { #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> peterPanMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner peterPanMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'peter-pan'.
-	^ self assertMachineConfiguration: configuration for: 'ci-peter-pan-01'
-]
-
-{ #category : #'examples - machine configuration' }
 GtRlChecksRunnerCiExamples >> scoobyDooMachineConfiguration [
 	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner scoobyDooMachineConfiguration.
-	self assertMachineConfiguration: configuration for: 'scooby-doo'.
-	^ self assertMachineConfiguration: configuration for: 'ci-scooby-doo-01'
+	^ self
+		assertMachineConfiguration: GtRlChecksRunner scoobyDooMachineConfiguration
+		forInstanceId: 'i-006cdaed5f1e0323c'
 ]

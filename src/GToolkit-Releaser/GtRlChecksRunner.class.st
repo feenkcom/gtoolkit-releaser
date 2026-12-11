@@ -54,31 +54,23 @@ GtRlChecksRunner class >> ciExamplesSkipping: aCollectionOfPackageNames [
 ]
 
 { #category : #'machine configuration' }
-GtRlChecksRunner class >> configurationForMachineName: aMachineName [
-	^ self configurationForMachineName: aMachineName loggingTo: Stdio stdout
+GtRlChecksRunner class >> configurationForInstanceId: anInstanceId [
+	^ self configurationForInstanceId: anInstanceId loggingTo: Stdio stdout
 ]
 
 { #category : #private }
-GtRlChecksRunner class >> configurationForMachineName: aMachineName loggingTo: aStream [
-	| matchingConfigurations matchingKeys line |
-	matchingConfigurations := aMachineName
-			ifNil: [ #() ]
-			ifNotNil: [ self machineConfigurations
-					select: [ :each | aMachineName includesSubstring: each key caseSensitive: true ] ].
-	matchingKeys := matchingConfigurations collect: #key.
-	line := 'Checks runner machine name ' , (STONJSON toString: aMachineName)
-			, ', matching configuration keys ' , (STONJSON toString: matchingKeys)
+GtRlChecksRunner class >> configurationForInstanceId: anInstanceId loggingTo: aStream [
+	| configuration line |
+	configuration := anInstanceId = 'i-006cdaed5f1e0323c'
+			ifTrue: [ 'scooby-doo' -> self scoobyDooMachineConfiguration ]
+			ifFalse: [ 'default' -> self defaultMachineConfiguration ].
+	line := 'ChecksRunnerLog EC2 instance ID ' , (STONJSON toString: anInstanceId)
+			, ', selected configuration ' , (STONJSON toString: configuration key)
 			, String lf.
 	aStream
 		nextPutAll: line utf8Encoded;
 		flush.
-	matchingConfigurations size = 1 ifFalse: [ ^ self defaultMachineConfiguration ].
-	^ matchingConfigurations first value
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> daffyDuckMachineConfiguration [
-	^ [ :checksFactory :rlRunner |  ]
+	^ configuration value
 ]
 
 { #category : #'instance creation' }
@@ -162,11 +154,6 @@ GtRlChecksRunner class >> defaultSkippedPackageNames [
 	#'GToolkit4PetitParser2-RustEditor'
 	#'Gt4CSS-Examples-RustEditor'
 	)
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> gemstoneExamplesMachineConfiguration [
-	^ [ :checksFactory :rlRunner |  ]
 ]
 
 { #category : #'instance creation' }
@@ -281,19 +268,6 @@ GtRlChecksRunner class >> knownFailures [
 	#GtWorldByScripterExamples -> #displayRustObjectDefiningMethodContextMenu_inspectDefiningMethod.
 	#GtWorldByScripterExamples -> #inspectRustRemoteObject.
 	}
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> machineConfigurations [
-	^ {'daffy-duck' -> self daffyDuckMachineConfiguration.
-		'scooby-doo' -> self scoobyDooMachineConfiguration.
-		'peter-pan' -> self peterPanMachineConfiguration.
-		'gemstone-examples' -> self gemstoneExamplesMachineConfiguration}
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> peterPanMachineConfiguration [
-	^ [ :checksFactory :rlRunner |  ]
 ]
 
 { #category : #'instance creation' }
