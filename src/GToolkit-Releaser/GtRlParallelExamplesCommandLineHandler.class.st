@@ -19,7 +19,7 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	self prepareParallelRun.
 	runner := GtRlChecksRunner ciExamplesRunner.
 	self setMaxWorkersFor: runner.
-	machineConfiguration := runner class
+	machineConfiguration := GtRlFeenkCiChecksRunnerConfiguration
 			configurationForInstanceId: GtRlEc2InstanceId current.
 	runner
 		startChecksFactory: GtRrChecksFactory new

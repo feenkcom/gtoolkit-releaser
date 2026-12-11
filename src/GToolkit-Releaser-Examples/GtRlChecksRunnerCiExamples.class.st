@@ -7,15 +7,6 @@ Class {
 	#category : #'GToolkit-Releaser-Examples'
 }
 
-{ #category : #asserting }
-GtRlChecksRunnerCiExamples >> assertMachineConfiguration: anExpectedBlock forInstanceId: anInstanceId [
-	| configuration |
-	configuration := GtRlChecksRunner configurationForInstanceId: anInstanceId.
-	self assert: configuration numArgs equals: 2.
-	self assert: configuration compiledBlock == anExpectedBlock compiledBlock.
-	^ configuration
-]
-
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> ciRunnerLimitsHeadlessWorkers [
 	<gtExample>
@@ -126,23 +117,6 @@ GtRlChecksRunnerCiExamples >> dedicatedReleaseBranchFactoryStartsWithSoloTasks [
 	^ factory
 ]
 
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> fallbackMachineConfiguration [
-	<gtExample>
-	| configuration |
-	configuration := GtRlChecksRunner defaultMachineConfiguration.
-	{nil.
-		''.
-		'i-11111111111111111'.
-		'i-006cdaed5f1e0323'.
-		'i-006CDAED5F1E0323C'.
-		'i-006cdaed5f1e0323c' , String lf.
-		'prefix-i-006cdaed5f1e0323c'.
-		'ci-scooby-doo-01'}
-		do: [ :each | self assertMachineConfiguration: configuration forInstanceId: each ].
-	^ configuration
-]
-
 { #category : #examples }
 GtRlChecksRunnerCiExamples >> initializationFailureIsDetected [
 	<gtExample>
@@ -197,26 +171,6 @@ GtRlChecksRunnerCiExamples >> junitReportForAllOutcomes [
 ]
 
 { #category : #examples }
-GtRlChecksRunnerCiExamples >> machineConfigurationDiagnostics [
-	<gtExample>
-	| diagnostics |
-	diagnostics := ByteArray new writeStream.
-	{'i-006cdaed5f1e0323c'.
-		'i-11111111111111111'.
-		nil}
-		do: [ :instanceId | GtRlChecksRunner configurationForInstanceId: instanceId loggingTo: diagnostics ].
-	self
-		assert: diagnostics contents utf8Decoded
-		equals: 'Checks runner EC2 instance ID "i-006cdaed5f1e0323c", selected configuration "scooby-doo"'
-				, String lf
-				, 'Checks runner EC2 instance ID "i-11111111111111111", selected configuration "default"'
-				, String lf
-				, 'Checks runner EC2 instance ID null, selected configuration "default"'
-				, String lf.
-	^ diagnostics contents utf8Decoded
-]
-
-{ #category : #examples }
 GtRlChecksRunnerCiExamples >> parallelExamplesCommandLineHandlerIsDiscoverable [
 	<gtExample>
 	| handlers |
@@ -239,12 +193,4 @@ GtRlChecksRunnerCiExamples >> parallelGemStoneExamplesCommandLineHandlerIsDiscov
 	handler := (PharoCommandLineHandler commandLine: commandLine) selectedHandler.
 	self assert: handler equals: GtRlParallelGemStoneCommandLineHandler.
 	^ handler
-]
-
-{ #category : #'examples - machine configuration' }
-GtRlChecksRunnerCiExamples >> scoobyDooMachineConfiguration [
-	<gtExample>
-	^ self
-		assertMachineConfiguration: GtRlChecksRunner scoobyDooMachineConfiguration
-		forInstanceId: 'i-006cdaed5f1e0323c'
 ]

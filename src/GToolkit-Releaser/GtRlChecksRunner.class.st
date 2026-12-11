@@ -53,26 +53,6 @@ GtRlChecksRunner class >> ciExamplesSkipping: aCollectionOfPackageNames [
 		configuring: (self dedicatedReleaseBranchExamplesFactorySkipping: aCollectionOfPackageNames)
 ]
 
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> configurationForInstanceId: anInstanceId [
-	^ self configurationForInstanceId: anInstanceId loggingTo: Stdio stdout
-]
-
-{ #category : #private }
-GtRlChecksRunner class >> configurationForInstanceId: anInstanceId loggingTo: aStream [
-	| configuration line |
-	configuration := anInstanceId = 'i-006cdaed5f1e0323c'
-			ifTrue: [ 'scooby-doo' -> self scoobyDooMachineConfiguration ]
-			ifFalse: [ 'default' -> self defaultMachineConfiguration ].
-	line := 'ChecksRunnerLog EC2 instance ID ' , (STONJSON toString: anInstanceId)
-			, ', selected configuration ' , (STONJSON toString: configuration key)
-			, String lf.
-	aStream
-		nextPutAll: line utf8Encoded;
-		flush.
-	^ configuration value
-]
-
 { #category : #'instance creation' }
 GtRlChecksRunner class >> dedicatedReleaseBranchExamples [
 	"Run the dedicated release branch examples"
@@ -130,14 +110,6 @@ GtRlChecksRunner class >> dedicatedReleaseBranchExamplesFactorySkipping: aCollec
 		addTasksFirst: (self soloTaskClasses
 				collect: [ :each | GtRrClassExampleTask exampleClassName: each name ]).
 	checksFactory ]
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> defaultMachineConfiguration [
-	^ [ :checksFactory :rlRunner | 
-		Stdio stdout
-			<< 'default checks runner configuration';
-			lf; flush]
 ]
 
 { #category : #'instance creation' }
@@ -322,14 +294,6 @@ GtRlChecksRunner class >> remoteRunnerFactory [
 	factory addExampleTestNames: 
 		(examples collect: [ :each | each providerClass name -> each selector ]).
 	^ factory
-]
-
-{ #category : #'machine configuration' }
-GtRlChecksRunner class >> scoobyDooMachineConfiguration [
-	^ [ :checksFactory :rlRunner | 
-		Stdio stdout
-			<< 'scooby-doo checks runner configuration';
-			lf; flush ]
 ]
 
 { #category : #accessing }

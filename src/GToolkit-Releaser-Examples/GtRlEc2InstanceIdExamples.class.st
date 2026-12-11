@@ -161,11 +161,11 @@ GtRlEc2InstanceIdExamples >> instanceIdRequestTimeout [
 GtRlEc2InstanceIdExamples >> invalidInstanceIdResponses [
 	<gtExample>
 	| bodies requests |
-	bodies := {'i-006cdaed5f1e0323'.
-			'i-006cdaed5f1e0323g'.
-			'i-006cdaed5f1e0323c' , String lf.
-			'i-006CDAED5F1E0323C'.
-			'ci-scooby-doo-01'}.
+	bodies := {'i-0123456789abcdef'.
+			'i-0123456789abcdefg'.
+			'i-0123456789abcdefc' , String lf.
+			'i-0123456789ABCDEF0'.
+			'ci-synthetic-host-01'}.
 	requests := OrderedCollection new.
 	bodies
 		do: [ :body | 
@@ -295,9 +295,9 @@ GtRlEc2InstanceIdExamples >> successfulInstanceId [
 	requests := OrderedCollection new.
 	instanceId := self
 			readInstanceIdFromResponses: {ZnResponse ok: (ZnStringEntity text: 'sample-token').
-					ZnResponse ok: (ZnByteArrayEntity bytes: 'i-006cdaed5f1e0323c' utf8Encoded)}
+					ZnResponse ok: (ZnByteArrayEntity bytes: 'i-0123456789abcdefc' utf8Encoded)}
 			recordingRequests: requests.
-	self assert: instanceId equals: 'i-006cdaed5f1e0323c'.
+	self assert: instanceId equals: 'i-0123456789abcdefc'.
 	self assert: requests size equals: 2.
 	tokenRequest := requests first.
 	instanceIdRequest := requests second.
