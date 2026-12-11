@@ -1105,7 +1105,7 @@ GtRlChecksRunner >> stonToFile: aFileReference [
 	^ aFileReference
 		writeStreamDo: [ :stream | 
 			(GtRlChecksRunnerStonWriter on: stream)
-				prettyPrint: true;
+				prettyPrint: false;
 				nextPut: self ]
 ]
 

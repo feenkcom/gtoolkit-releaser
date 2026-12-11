@@ -64,7 +64,7 @@ GtRlFeenkCiChecksRunnerConfiguration class >> machineConfigurations [
 				[  :checksFactory :rlRunner |
 					self stdoutLog: 'GtRlChecksRunner: applying windows x86 configuration'.
 					rlRunner workerRunner
-						managerStartupAndShutdown workerManager workerCountCalculator
+						managerStartupAndShutdown workerManager 
 							poolSize: 3.].
 		} asDictionary
 ]
