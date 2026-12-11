@@ -989,10 +989,7 @@ GtRlChecksRunner >> schedulingTimes [
 
 	times ifNotNil: [ ^ times ].
 	timesFile := self schedulingTimesFile.
-	times := timesFile exists ifTrue:
-		[ GtRrCheckSchedulingTimes loadFromFile: timesFile ]
-	ifFalse:
-		[ GtRrCheckSchedulingTimes new ].
+	times := GtRrCheckSchedulingTimes loadFromFileWithFallback: timesFile.
 	^ times
 ]
 
