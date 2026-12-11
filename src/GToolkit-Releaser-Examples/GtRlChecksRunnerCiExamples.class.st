@@ -213,6 +213,26 @@ GtRlChecksRunnerCiExamples >> junitReportForAllOutcomes [
 ]
 
 { #category : #examples }
+GtRlChecksRunnerCiExamples >> machineConfigurationDiagnostics [
+	<gtExample>
+	| diagnostics name configuration |
+	diagnostics := ByteArray new writeStream.
+	name := 'ci-scooby-doo-' , (Character codePoint: 955) asString , String lf.
+	configuration := GtRlChecksRunner
+			configurationForMachineName: name
+			loggingTo: diagnostics.
+	self
+		assert: configuration compiledBlock
+				== GtRlChecksRunner scoobyDooMachineConfiguration compiledBlock.
+	self
+		assert: diagnostics contents utf8Decoded
+		equals: 'Checks runner machine name "ci-scooby-doo-'
+				, (Character codePoint: 955) asString
+				, '\n", matching configuration keys ["scooby-doo"]' , String lf.
+	^ diagnostics contents utf8Decoded
+]
+
+{ #category : #examples }
 GtRlChecksRunnerCiExamples >> parallelExamplesCommandLineHandlerIsDiscoverable [
 	<gtExample>
 	| handlers |

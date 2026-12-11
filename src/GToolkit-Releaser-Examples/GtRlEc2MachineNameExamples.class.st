@@ -195,6 +195,20 @@ GtRlEc2MachineNameExamples >> nameRequestTimeout [
 ]
 
 { #category : #examples }
+GtRlEc2MachineNameExamples >> noUsableNameResponse [
+	<gtExample>
+	| requests |
+	requests := OrderedCollection new.
+	self
+		assert: (self
+				readNameFromResponses: {ZnResponse ok: (ZnStringEntity text: 'sample-token').
+						nil}
+				recordingRequests: requests) isNil.
+	self assert: (requests collect: #method) asArray equals: #(PUT GET).
+	^ requests second
+]
+
+{ #category : #examples }
 GtRlEc2MachineNameExamples >> oversizedMetadataResponse [
 	<gtExample>
 	| client response |

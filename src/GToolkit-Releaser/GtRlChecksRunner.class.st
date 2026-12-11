@@ -55,10 +55,23 @@ GtRlChecksRunner class >> ciExamplesSkipping: aCollectionOfPackageNames [
 
 { #category : #'machine configuration' }
 GtRlChecksRunner class >> configurationForMachineName: aMachineName [
-	| matchingConfigurations |
-	aMachineName ifNil: [ ^ self defaultMachineConfiguration ].
-	matchingConfigurations := self machineConfigurations
-			select: [ :each | aMachineName includesSubstring: each key caseSensitive: true ].
+	^ self configurationForMachineName: aMachineName loggingTo: Stdio stdout
+]
+
+{ #category : #private }
+GtRlChecksRunner class >> configurationForMachineName: aMachineName loggingTo: aStream [
+	| matchingConfigurations matchingKeys line |
+	matchingConfigurations := aMachineName
+			ifNil: [ #() ]
+			ifNotNil: [ self machineConfigurations
+					select: [ :each | aMachineName includesSubstring: each key caseSensitive: true ] ].
+	matchingKeys := matchingConfigurations collect: #key.
+	line := 'Checks runner machine name ' , (STONJSON toString: aMachineName)
+			, ', matching configuration keys ' , (STONJSON toString: matchingKeys)
+			, String lf.
+	aStream
+		nextPutAll: line utf8Encoded;
+		flush.
 	matchingConfigurations size = 1 ifFalse: [ ^ self defaultMachineConfiguration ].
 	^ matchingConfigurations first value
 ]
