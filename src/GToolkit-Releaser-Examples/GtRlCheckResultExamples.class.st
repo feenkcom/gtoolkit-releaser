@@ -76,13 +76,11 @@ GtRlCheckResultExamples >> beaconLogNavigation [
 	beacon := GtRlCheckLogReference new
 			kind: 'beacon';
 			path: file;
-			workerAttributes: Dictionary new;
 			local: true;
 			yourself.
 	stdout := GtRlCheckLogReference new
 			kind: #stdouterr;
 			path: file;
-			workerAttributes: Dictionary new;
 			local: true;
 			yourself.
 	reader := beacon inspectionTarget.
@@ -94,6 +92,7 @@ GtRlCheckResultExamples >> beaconLogNavigation [
 	result
 		addAnnouncement: self checkAnnouncement
 		task: nil
+		worker: nil
 		logs: {beacon.
 				stdout}.
 	^ result
@@ -165,6 +164,7 @@ GtRlCheckResultExamples >> emptyPharoDebugLog [
 	result
 		addAnnouncement: self checkAnnouncement
 		task: nil
+		worker: nil
 		logs: {self localLogKind: #PharoDebug contents: ''}.
 	self assert: result stackTraceEntries isEmpty.
 	self
@@ -295,7 +295,6 @@ GtRlCheckResultExamples >> localLogKind: aKind contents: aString [
 	^ GtRlCheckLogReference new
 		kind: aKind;
 		path: file;
-		workerAttributes: Dictionary new;
 		local: true;
 		yourself
 ]
@@ -309,10 +308,10 @@ GtRlCheckResultExamples >> localLogReference [
 	log := GtRlCheckLogReference new
 			kind: #stdouterr;
 			path: file;
-			workerAttributes: Dictionary new;
 			local: true;
 			yourself.
 	self assert: log localFile contents equals: 'example log'.
+	self assert: log workerAttributes isEmpty.
 	^ log
 ]
 
@@ -366,6 +365,7 @@ GtRlCheckResultExamples >> logsFromMultipleAttempts [
 	first := result
 			addAnnouncement: self checkAnnouncement
 			task: nil
+			worker: nil
 			logs: {self localLogKind: #stdouterr contents: 'first output'.
 					self localLogKind: #beacon contents: beacon.
 					self localLogKind: #PharoDebug contents: debug}.
@@ -373,6 +373,7 @@ GtRlCheckResultExamples >> logsFromMultipleAttempts [
 	second := result
 			addAnnouncement: self checkAnnouncement
 			task: nil
+			worker: nil
 			logs: {self localLogKind: #stdouterr contents: 'retry output'.
 					self localLogKind: #beacon contents: beacon.
 					self localLogKind: #PharoDebug contents: debug}.
@@ -462,7 +463,7 @@ GtRlCheckResultExamples >> sharedWorkerLogFiles [
 					GtRlCheckLogReference new
 						kind: log kind;
 						path: log localFile;
-						workerAttributes: log workerAttributes;
+						worker: log worker;
 						local: true;
 						yourself ]).
 	self assert: first logs first localFile == second logs first localFile.
@@ -491,14 +492,18 @@ GtRlCheckResultExamples >> sharedWorkerLogFiles [
 { #category : #examples }
 GtRlCheckResultExamples >> stonRoundTrip [
 	<gtExample>
-	| original restored |
+	| original string restored |
 	original := self workerAttempts.
-	restored := STON fromString: (STON toString: original).
+	self assert: original attempts last worker runner notNil.
+	string := STON toString: original.
+	self assert: (string includesSubstring: 'GtRlChecksRunner') not.
+	restored := STON fromString: string.
 	self assert: restored checkName equals: original checkName.
 	self assert: restored announcements size equals: 2.
+	self assert: restored attempts last workerId equals: 'second-worker'.
+	self assert: restored attempts last worker runner isNil.
 	self
-		assert: (restored attempts last workerAttributes at: #id)
-		equals: 'second-worker'.
+		assert: restored attempts last logs first worker == restored attempts last worker.
 	self assert: restored logs size equals: 2.
 	^ restored
 ]
@@ -530,6 +535,7 @@ GtRlCheckResultExamples >> unavailableLogViews [
 	result
 		addAnnouncement: self checkAnnouncement
 		task: nil
+		worker: nil
 		logs: {log}.
 	self
 		assert: (result gtStdoutFor: GtPhlowView new) class

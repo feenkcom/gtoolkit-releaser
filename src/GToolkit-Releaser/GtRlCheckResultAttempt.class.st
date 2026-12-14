@@ -4,7 +4,7 @@ Class {
 	#instVars : [
 		'announcement',
 		'taskId',
-		'workerAttributes',
+		'worker',
 		'logs'
 	],
 	#category : #'GToolkit-Releaser-ChecksRunner'
@@ -27,14 +27,13 @@ GtRlCheckResultAttempt >> gtWorkerAttributesFor: aView [
 		title: 'Worker attributes';
 		priority: 10;
 		question: 'What worker attributes were captured for this attempt?';
-		object: [ workerAttributes ];
+		object: [ self workerAttributes ];
 		view: #gtItemsFor:
 ]
 
 { #category : #initialization }
 GtRlCheckResultAttempt >> initialize [
 	super initialize.
-	workerAttributes := Dictionary new.
 	logs := #()
 ]
 
@@ -53,7 +52,7 @@ GtRlCheckResultAttempt >> printOn: aStream [
 	super printOn: aStream.
 	aStream
 		nextPutAll: ' (';
-		print: (workerAttributes at: #id ifAbsent: [ 'in image / unknown' ]);
+		print: self workerId;
 		nextPut: $)
 ]
 
@@ -68,11 +67,23 @@ GtRlCheckResultAttempt >> taskId: anObject [
 ]
 
 { #category : #accessing }
-GtRlCheckResultAttempt >> workerAttributes [
-	^ workerAttributes
+GtRlCheckResultAttempt >> worker [
+	^ worker
 ]
 
 { #category : #accessing }
-GtRlCheckResultAttempt >> workerAttributes: anObject [
-	workerAttributes := anObject
+GtRlCheckResultAttempt >> worker: aCheckWorker [
+	worker := aCheckWorker
+]
+
+{ #category : #accessing }
+GtRlCheckResultAttempt >> workerAttributes [
+	^ worker
+		ifNil: [ Dictionary new ]
+		ifNotNil: [ :aWorker | aWorker workerAttributes ]
+]
+
+{ #category : #accessing }
+GtRlCheckResultAttempt >> workerId [
+	^ (worker ifNotNil: [ :aWorker | aWorker id ]) ifNil: [ 'in image / unknown' ]
 ]

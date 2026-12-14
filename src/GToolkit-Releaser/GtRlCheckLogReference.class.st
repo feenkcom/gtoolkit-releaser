@@ -4,11 +4,16 @@ Class {
 	#instVars : [
 		'kind',
 		'path',
-		'workerAttributes',
+		'worker',
 		'local'
 	],
 	#category : #'GToolkit-Releaser-ChecksRunner'
 }
+
+{ #category : #accessing }
+GtRlCheckLogReference >> artifactsDirectory [
+	^ worker ifNotNil: [ :aWorker | aWorker artifactsDirectory ]
+]
 
 { #category : #'gt - views' }
 GtRlCheckLogReference >> gtLocalFileFor: aView [
@@ -56,6 +61,7 @@ GtRlCheckLogReference >> local: anObject [
 
 { #category : #accessing }
 GtRlCheckLogReference >> localFile [
+	self artifactsDirectory ifNotNil: [ ^ worker artifactsFileFor: path ].
 	^ local = true
 		ifTrue: [ | file |
 			file := path asFileReference.
@@ -82,11 +88,18 @@ GtRlCheckLogReference >> printOn: aStream [
 ]
 
 { #category : #accessing }
-GtRlCheckLogReference >> workerAttributes [
-	^ workerAttributes
+GtRlCheckLogReference >> worker [
+	^ worker
 ]
 
 { #category : #accessing }
-GtRlCheckLogReference >> workerAttributes: anObject [
-	workerAttributes := anObject
+GtRlCheckLogReference >> worker: aCheckWorker [
+	worker := aCheckWorker
+]
+
+{ #category : #accessing }
+GtRlCheckLogReference >> workerAttributes [
+	^ worker
+		ifNil: [ Dictionary new ]
+		ifNotNil: [ :aWorker | aWorker workerAttributes ]
 ]
