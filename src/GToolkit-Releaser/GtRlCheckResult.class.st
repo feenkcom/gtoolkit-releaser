@@ -9,17 +9,14 @@ Class {
 }
 
 { #category : #adding }
-GtRlCheckResult >> addAnnouncement: anAnnouncement task: aTaskAnnouncement logs: logReferences [
+GtRlCheckResult >> addAnnouncement: anAnnouncement task: aTaskAnnouncement worker: aCheckWorker logs: logReferences [
 	| attempt |
 	attempt := GtRlCheckResultAttempt new
 			announcement: anAnnouncement;
+			worker: aCheckWorker;
 			logs: logReferences;
 			yourself.
-	aTaskAnnouncement
-		ifNotNil: [ attempt
-				taskId: aTaskAnnouncement taskId;
-				workerAttributes: (aTaskAnnouncement executionData workerAttributes ifNil: [ Dictionary new ])
-						copy ].
+	aTaskAnnouncement ifNotNil: [ attempt taskId: aTaskAnnouncement taskId ].
 	attempts add: attempt.
 	^ attempt
 ]
@@ -128,8 +125,7 @@ GtRlCheckResult >> gtWorkersFor: aView [
 		question: 'Which worker ran each attempt?';
 		items: [ self attempts ];
 		column: 'Task' text: #taskId;
-		column: 'Worker'
-			text: [ :attempt | attempt workerAttributes at: #id ifAbsent: [ 'in image / unknown' ] ];
+		column: 'Worker' text: #workerId;
 		send: #yourself
 ]
 

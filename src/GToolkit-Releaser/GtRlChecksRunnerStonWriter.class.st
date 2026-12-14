@@ -7,7 +7,7 @@ Class {
 { #category : #private }
 GtRlChecksRunnerStonWriter >> excludedSlotsFor: anObject [
 	(anObject isKindOf: GtRlChecksRunner)
-		ifTrue: [ ^ #(sharedAccess times initialisationProcess) ].
+		ifTrue: [ ^ #(sharedAccess times initialisationProcess workerSources artifactsDirectory) ].
 	(anObject isKindOf: GtRemoteRunner) ifTrue: [ ^ #(sharedAccess log announcer) ].
 	(anObject isKindOf: GtRrWorkerManager)
 		ifTrue: [ ^ #(announcementMutex currentSession processes watchdogSemaphore) ].
