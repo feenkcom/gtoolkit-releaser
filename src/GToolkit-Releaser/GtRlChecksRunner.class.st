@@ -146,12 +146,11 @@ GtRlChecksRunner class >> gemstoneRemoteExamplesFactory [
 	^ [ :checksFactory :rlRunner |
 
 	rlRunner retryFailingExamples: true.
+	rlRunner retryStrategy: GtRlChecksRunnerWorkerOnlyRetryStrategy new.
 	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
 
 	checksFactory
-		retryStrategy: GtRlChecksRunnerWorkerOnlyRetryStrategy new;
-		addExamplePackages: {'GToolkit-RemoteExamples-GemStone' asPackage}.
-	checksFactory 
+		addExamplePackages: {'GToolkit-RemoteExamples-GemStone' asPackage};
 		schedulingTimes: rlRunner schedulingTimes;
 		groupTasksByTime.
 	checksFactory ].
