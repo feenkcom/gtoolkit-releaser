@@ -898,8 +898,7 @@ GtRlChecksRunner >> prepareChecksFactory: aGtRrChecksFactory [
 { #category : #private }
 GtRlChecksRunner >> queueInImage: anAssociation timeout: taskTimeout [
 	| task job |
-
-	task := GtRrExplicitExampleTask exampleNames: { anAssociation }.
+	task := GtRrExplicitExampleTask exampleNames: {anAssociation}.
 	task taskTimeout: taskTimeout.
 	job := task asJob.
 	job name: 'In-image job'.
@@ -907,16 +906,10 @@ GtRlChecksRunner >> queueInImage: anAssociation timeout: taskTimeout [
 		when: GtRrTaskCompletedAnnouncement
 		send: #inImageTaskCompleted:
 		to: self.
-	job
-		when: GtRrTaskFailedAnnouncement
-		send: #inImageTaskCompleted:
-		to: self.
-	job
-		when: GtRrJobCompletedAnnouncement
-		send: #jobCompleted:
-		to: self.
-	self critical:
-		[ jobs add: (inImageRunner submitJob: job) ].
+	job when: GtRrTaskFailedAnnouncement send: #inImageTaskCompleted: to: self.
+	job when: GtRrJobCompletedAnnouncement send: #jobCompleted: to: self.
+	self critical: [jobs add: job].
+	inImageRunner submitJob: job
 ]
 
 { #category : #accessing }
@@ -1083,33 +1076,33 @@ GtRlChecksRunner >> startChecksFactory: aGtRrChecksFactory configuring: aBlock [
 
 { #category : #private }
 GtRlChecksRunner >> startInitialJob: aGtRrChecksJob [
-
 	enqueueSubmitCount := 0.
 	enqueueRunCount := 0.
 	self startRunners.
 	aGtRrChecksJob name: 'Initial Job'.
-	self critical:
-		[ stats 
-			state: #running;
-			total: aGtRrChecksJob numberOfChecks.
-		aGtRrChecksJob
-			when: GtRrTaskStartedAnnouncement
-			send: #initialJobTaskStarted:
-			to: self.
-		aGtRrChecksJob
-			when: GtRrTaskCompletedAnnouncement
-			send: #initialJobTaskCompleted:
-			to: self.
-		aGtRrChecksJob
-			when: GtRrTaskFailedAnnouncement
-			send: #initialJobTaskCompleted:
-			to: self.
-		aGtRrChecksJob
-			when: GtRrJobCompletedAnnouncement
-			send: #jobCompleted:
-			to: self.
-		jobs add: (workerRunner submitJob: aGtRrChecksJob).
-		stats startTime: DateAndTime now. ].
+	self critical: 
+			[stats
+				state: #running;
+				total: aGtRrChecksJob numberOfChecks.
+			aGtRrChecksJob
+				when: GtRrTaskStartedAnnouncement
+				send: #initialJobTaskStarted:
+				to: self.
+			aGtRrChecksJob
+				when: GtRrTaskCompletedAnnouncement
+				send: #initialJobTaskCompleted:
+				to: self.
+			aGtRrChecksJob
+				when: GtRrTaskFailedAnnouncement
+				send: #initialJobTaskCompleted:
+				to: self.
+			aGtRrChecksJob
+				when: GtRrJobCompletedAnnouncement
+				send: #jobCompleted:
+				to: self.
+			jobs add: aGtRrChecksJob].
+	workerRunner submitJob: aGtRrChecksJob.
+	self critical: [stats startTime: DateAndTime now]
 ]
 
 { #category : #initialization }
@@ -1203,11 +1196,10 @@ GtRlChecksRunner >> submitInImageRetries: aTaskFinishedAnnouncement [
 
 { #category : #private }
 GtRlChecksRunner >> submitInImageRetries: results timeout: taskTimeout [
-	self
-		critical: [ results
-				do: [ :result | 
-					(result isSuccess or: [ result isSkipped ])
-						ifFalse: [ self queueInImage: result checkName timeout: taskTimeout ] ] ]
+	results do: 
+			[:result |
+			(result isSuccess or: [result isSkipped])
+				ifFalse: [self queueInImage: result checkName timeout: taskTimeout]]
 ]
 
 { #category : #accessing }
