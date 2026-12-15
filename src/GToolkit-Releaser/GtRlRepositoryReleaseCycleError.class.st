@@ -28,7 +28,7 @@ GtRlRepositoryReleaseCycleError >> gtDependencyCycleFor: aView [
 		priority: 1;
 		question: 'Which repository is repeated, and how did traversal reach it?';
 		items: [ 1 to: self dependencyPath size ];
-		column: 'Step' text: #asString;
+		column: 'Step' text: #asString weight: 0.4;
 		column: 'Repository ID'
 			text: [ :anIndex :aRow :_ :aTheme | 
 				self
