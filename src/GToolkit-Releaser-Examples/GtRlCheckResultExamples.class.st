@@ -187,6 +187,16 @@ GtRlCheckResultExamples >> emptyResult [
 ]
 
 { #category : #examples }
+GtRlCheckResultExamples >> emptyTestCaseView [
+	<gtExample>
+	| result view |
+	result := self emptyResult.
+	view := result gtTestCaseFor: GtPhlowView new.
+	self assert: view class equals: GtPhlowEmptyView.
+	^ result
+]
+
+{ #category : #examples }
 GtRlCheckResultExamples >> equalWorkerLogFileReferences [
 	<gtExample>
 	| result firstFile secondFile |
@@ -523,6 +533,24 @@ GtRlCheckResultExamples >> taskWithWorker: workerId result: check [
 							yourself);
 				yourself).
 	^ GtRrTaskCompletedAnnouncement task: task
+]
+
+{ #category : #examples }
+GtRlCheckResultExamples >> testCaseViewNavigation [
+	<gtExample>
+	| result view announcementView sourceView |
+	result := self workerAttempts.
+	view := result gtTestCaseFor: GtPhlowView new.
+	self assert: view title equals: 'Test case'.
+	self assert: view object value == result announcements first.
+	self assert: view viewSymbol equals: #gtTestCaseFor:.
+	announcementView := view object value gtTestCaseFor: GtPhlowView new.
+	self assert: announcementView object value == (self class >> #emptyResult).
+	self assert: announcementView viewSymbol equals: #gtSourceFor:.
+	sourceView := view computeForwardedView.
+	self assert: sourceView class equals: GtPhlowExplicitView.
+	self assert: sourceView title equals: 'Source'.
+	^ result
 ]
 
 { #category : #examples }

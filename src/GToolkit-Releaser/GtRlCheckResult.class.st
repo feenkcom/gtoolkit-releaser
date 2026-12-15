@@ -45,7 +45,7 @@ GtRlCheckResult >> checkName: anObject [
 GtRlCheckResult >> gtAnnouncementsFor: aView [
 	<gtView>
 	^ aView list
-		title: 'Announcements';
+		title: 'Results';
 		priority: 10;
 		question: 'What happened on each check attempt?';
 		items: [ self announcements ]
@@ -114,6 +114,18 @@ GtRlCheckResult >> gtStdoutFor: aView [
 		priority: 40;
 		question: 'What did each check attempt write to stdout and stderr?';
 		text: [ self stdoutContents ]
+]
+
+{ #category : #'gt - views' }
+GtRlCheckResult >> gtTestCaseFor: aView [
+	<gtView>
+	self announcements ifEmpty: [ ^ aView empty ].
+	^ aView forward
+		title: 'Test case';
+		priority: 5;
+		question: 'What is the source of the test case checked by this result?';
+		object: [ self announcements first ];
+		view: #gtTestCaseFor:
 ]
 
 { #category : #'gt - views' }
