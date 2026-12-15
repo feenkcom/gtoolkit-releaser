@@ -18,11 +18,13 @@ Class {
 
 { #category : #utils }
 GtRlReleaseTraversalContext >> ensureNoRecursioErrorFor: aRepositoryRelease [
-	((self repositoriesChain includes: aRepositoryRelease) or: [
-		self repositoriesChain anySatisfy: [ :aVisitedRepositoryRelease |
-			aVisitedRepositoryRelease repository id = aRepositoryRelease repository id ] ])
-	 ifTrue: [ 
-	 	self error: 'Circular dependency to repository: ', aRepositoryRelease printString ].
+	((self repositoriesChain includes: aRepositoryRelease)
+		or: [ self repositoriesChain
+				anySatisfy: [ :aVisitedRepositoryRelease | aVisitedRepositoryRelease repository id = aRepositoryRelease repository id ] ])
+		ifTrue: [ GtRlRepositoryReleaseCycleError new
+				repositoriesChain: self repositoriesChain;
+				repositoryRelease: aRepositoryRelease;
+				signal ]
 ]
 
 { #category : #initialization }
