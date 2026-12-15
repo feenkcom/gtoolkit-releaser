@@ -16,7 +16,10 @@ Class {
 		'stats',
 		'initialisationProcess',
 		'retryStrategy',
-		'retryFailingExamples'
+		'retryFailingExamples',
+		'workers',
+		'workerSources',
+		'artifactsDirectory'
 	],
 	#category : #'GToolkit-Releaser-ChecksRunner'
 }
@@ -126,6 +129,15 @@ GtRlChecksRunner class >> defaultSkippedPackageNames [
 	#'GToolkit4PetitParser2-RustEditor'
 	#'Gt4CSS-Examples-RustEditor'
 	)
+]
+
+{ #category : #'instance creation' }
+GtRlChecksRunner class >> fromArtifactsFile: aStonFile [
+	| file |
+	file := aStonFile asFileReference.
+	^ (file readStreamDo: [ :stream | STON fromStream: stream ])
+		useArtifactsDirectory: file parent;
+		yourself
 ]
 
 { #category : #'instance creation' }
@@ -317,9 +329,27 @@ GtRlChecksRunner class >> startChecksFactory: aGtRrChecksFactory configuring: aB
 ]
 
 { #category : #private }
+GtRlChecksRunner >> addAnnouncement: anAnnouncement task: aTaskAnnouncement to: aCheckResult [
+	| worker |
+	worker := self workerForTask: aTaskAnnouncement.
+	^ aCheckResult
+		addAnnouncement: anAnnouncement
+		task: aTaskAnnouncement
+		worker: worker
+		logs: (aTaskAnnouncement
+				ifNil: [ #() ]
+				ifNotNil: [ self logReferencesForTask: aTaskAnnouncement worker: worker ])
+]
+
+{ #category : #private }
 GtRlChecksRunner >> addTaskResult: aTaskCompletedAnnouncement [
 
 	^ taskResults add: aTaskCompletedAnnouncement
+]
+
+{ #category : #accessing }
+GtRlChecksRunner >> artifactsDirectory [
+	^ artifactsDirectory
 ]
 
 { #category : #accessing }
@@ -347,10 +377,10 @@ GtRlChecksRunner >> checkResultNamed: aCheckName [
 							task := taskResults
 									detect: [ :entry | (entry taskResult ifNil: [ #() ]) anySatisfy: [ :check | check == each ] ]
 									ifNone: [ nil ].
-							result
+							self
 								addAnnouncement: each
 								task: task
-								logs: (task ifNil: [ #() ] ifNotNil: [ self logReferencesForTask: task ]) ].
+								to: result ].
 					checkResults at: aCheckName put: result.
 					result ] ]
 ]
@@ -642,7 +672,6 @@ GtRlChecksRunner >> initialJobTaskStarted: aTaskStartedAnnouncement [
 
 { #category : #initialization }
 GtRlChecksRunner >> initialize [
-
 	super initialize.
 	sharedAccess := Mutex new.
 	jobs := OrderedCollection new.
@@ -650,9 +679,9 @@ GtRlChecksRunner >> initialize [
 	checkResults := Dictionary new.
 	checkFailures := Dictionary new.
 	checkSkips := Dictionary new.
-	stats := GtRlChecksRunnerStats new
-		rlRunner: self.
-	self retryStrategy: GtRlChecksRunnerRetryStrategy new.
+	workers := OrderedCollection new.
+	stats := GtRlChecksRunnerStats new rlRunner: self.
+	self retryStrategy: GtRlChecksRunnerRetryStrategy new
 ]
 
 { #category : #private }
@@ -668,6 +697,13 @@ GtRlChecksRunner >> jobCompleted: aJobCompletedAnnouncement [
 
 { #category : #private }
 GtRlChecksRunner >> logReferencesForTask: aTaskAnnouncement [
+	^ self
+		logReferencesForTask: aTaskAnnouncement
+		worker: (self workerForTask: aTaskAnnouncement)
+]
+
+{ #category : #private }
+GtRlChecksRunner >> logReferencesForTask: aTaskAnnouncement worker: aCheckWorker [
 	| attributes paths isLocal startup manager index directory prefix |
 	attributes := aTaskAnnouncement executionData workerAttributes.
 	attributes ifNil: [ ^ #() ].
@@ -693,7 +729,7 @@ GtRlChecksRunner >> logReferencesForTask: aTaskAnnouncement [
 			GtRlCheckLogReference new
 				kind: entry key;
 				path: entry value;
-				workerAttributes: attributes copy;
+				worker: aCheckWorker;
 				local: isLocal;
 				yourself ]
 ]
@@ -812,6 +848,15 @@ GtRlChecksRunner >> newLogBasename [
 				<< '-';
 				<< Time now hhmm24;
 				<< '.log' ].
+]
+
+{ #category : #private }
+GtRlChecksRunner >> newWorkerWithAttributes: aDictionary [
+	^ workers
+		add: (GtRlCheckWorker new
+				runner: self;
+				workerAttributes: aDictionary copy;
+				yourself)
 ]
 
 { #category : #accessing }
@@ -1135,12 +1180,10 @@ GtRlChecksRunner >> storeCheckResult: result [
 { #category : #private }
 GtRlChecksRunner >> storeCheckResult: result task: aTaskAnnouncement [
 	self
-		critical: [ (self checkResultNamed: result checkName)
+		critical: [ self
 				addAnnouncement: result
 				task: aTaskAnnouncement
-				logs: (aTaskAnnouncement
-						ifNil: [ #() ]
-						ifNotNil: [ self logReferencesForTask: aTaskAnnouncement ]) ]
+				to: (self checkResultNamed: result checkName) ]
 ]
 
 { #category : #private }
@@ -1217,6 +1260,18 @@ GtRlChecksRunner >> updateSchedulingTimes [
 ]
 
 { #category : #accessing }
+GtRlChecksRunner >> useArtifactsDirectory: aDirectory [
+	artifactsDirectory := aDirectory ifNotNil: [ aDirectory asFileReference ].
+	self critical: [ workers do: [ :each | each runner: self ] ]
+]
+
+{ #category : #private }
+GtRlChecksRunner >> workerForTask: aTaskAnnouncement [
+	aTaskAnnouncement ifNil: [ ^ nil ].
+	^ self workerWithAttributes: aTaskAnnouncement executionData workerAttributes
+]
+
+{ #category : #accessing }
 GtRlChecksRunner >> workerInImageTasks [
 
 	^ self completedTasks select: [ :task |
@@ -1246,4 +1301,30 @@ GtRlChecksRunner >> workerRunner [
 		addVmArguments: #('--print-stack-on-signals').
 
 	^ workerRunner.
+]
+
+{ #category : #private }
+GtRlChecksRunner >> workerSources [
+	^ workerSources ifNil: [ workerSources := IdentityDictionary new ]
+]
+
+{ #category : #private }
+GtRlChecksRunner >> workerWithAttributes: aDictionary [
+	"Workers without an id are shared by the identity of their attributes, as in-image runs reuse one dictionary for all the tasks of a job. That index is not serialized, so after reading such workers are not shared with new tasks."
+
+	aDictionary ifNil: [ ^ nil ].
+	^ self
+		critical: [ (aDictionary at: #id ifAbsent: [ nil ])
+				ifNil: [ self workerSources
+						at: aDictionary
+						ifAbsentPut: [ self newWorkerWithAttributes: aDictionary ] ]
+				ifNotNil: [ :anId | 
+					workers
+						detect: [ :each | each id = anId ]
+						ifNone: [ self newWorkerWithAttributes: aDictionary ] ] ]
+]
+
+{ #category : #accessing }
+GtRlChecksRunner >> workers [
+	^ self critical: [ workers copy ]
 ]
