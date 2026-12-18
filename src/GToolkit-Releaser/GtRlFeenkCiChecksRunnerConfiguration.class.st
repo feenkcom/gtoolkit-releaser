@@ -59,13 +59,13 @@ GtRlFeenkCiChecksRunnerConfiguration class >> machineConfigurations [
 					self stdoutLog: 'GtRlChecksRunner: applying linux x86 configuration'.
 					rlRunner workerRunner
 						managerStartupAndShutdown workerManager workerCountCalculator
-							maxWorkers: 4.].
+							maxWorkers: 6.].
 		'36f52f36-631d-5c27-e8fc-fd991611ccfb' ->
 				[  :checksFactory :rlRunner |
 					self stdoutLog: 'GtRlChecksRunner: applying linux aarch64 configuration'.
 					rlRunner workerRunner
 						managerStartupAndShutdown workerManager workerCountCalculator
-							maxWorkers: 4.].
+							maxWorkers: 6.].
 		'99b02e89-8a0f-d157-e85e-42a7e3e619fa' ->
 				[  :checksFactory :rlRunner |
 					self stdoutLog: 'GtRlChecksRunner: applying windows x86 configuration'.
