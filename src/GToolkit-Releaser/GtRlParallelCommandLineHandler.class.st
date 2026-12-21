@@ -94,7 +94,7 @@ GtRlParallelCommandLineHandler >> setMaxWorkersFor: runner [
 	
 	runner workerRunner
 		managerStartupAndShutdown workerManager workerCountCalculator
-			maxWorkers: 4.
+			maxWorkers: 16.
 ]
 
 { #category : #reporting }

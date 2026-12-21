@@ -145,6 +145,7 @@ GtRlChecksRunner class >> gemstoneRemoteExamplesFactory [
 
 	^ [ :checksFactory :rlRunner |
 
+	rlRunner workerRunner managerStartupAndShutdown poolSize: 3.
 	rlRunner retryFailingExamples: true.
 	rlRunner retryStrategy: GtRlChecksRunnerWorkerOnlyRetryStrategy new.
 	rlRunner retryStrategy taskRetryStrategy maxRetries: 2.
@@ -493,7 +494,6 @@ GtRlChecksRunner >> finishUp [
 GtRlChecksRunner >> gemstoneRemoteExamples [
 	"Run the examples from GToolkit-RemoteExamples-GemStone."
 
-	self workerRunner managerStartupAndShutdown poolSize: 3.
 	^ self startChecksFactory: GtRrChecksFactory new
 		configuring: self class gemstoneRemoteExamplesFactory.
 ]

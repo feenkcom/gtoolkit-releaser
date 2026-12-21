@@ -18,6 +18,8 @@ GtRlParallelExamplesCommandLineHandler >> activate [
 	self activateHelp ifTrue: [ ^ self ].
 	self prepareParallelRun.
 	runner := GtRlChecksRunner ciExamplesRunner.
+	"Set a default maximum number of workers.
+	May be overwritten by machine specific configuration."
 	self setMaxWorkersFor: runner.
 	machineConfiguration := GtRlFeenkCiChecksRunnerConfiguration
 			configurationForInstanceId: GtRlEc2InstanceId current.

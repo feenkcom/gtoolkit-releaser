@@ -14,10 +14,17 @@ GtRlParallelGemStoneCommandLineHandler class >> commandName [
 
 { #category : #activation }
 GtRlParallelGemStoneCommandLineHandler >> activate [
-	| runner |
+	| configuration runner |
 	self activateHelp ifTrue: [ ^ self ].
 	self prepareParallelRun.
+	configuration := [ :checksFactory :rlRunner |
+		rlRunner class gemstoneRemoteExamplesFactory
+			value: checksFactory value: rlRunner.
+		rlRunner workerRunner managerStartupAndShutdown poolSize: 5.
+		checksFactory ].
 	runner := GtRlChecksRunner ciExamplesRunner.
-	runner gemstoneRemoteExamples.
+	runner 
+		startChecksFactory: GtRrChecksFactory new
+		configuring: configuration.
 	^ self finishChecksRunner: runner
 ]
