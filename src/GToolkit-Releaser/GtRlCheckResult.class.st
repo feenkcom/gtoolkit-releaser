@@ -206,6 +206,15 @@ GtRlCheckResult >> logs [
 	^ attempts flatCollect: #logs
 ]
 
+{ #category : #printing }
+GtRlCheckResult >> printOn: aStream [
+
+	(attempts isNil or: [ attempts isEmpty ]) ifTrue:
+		[ ^ super printOn: aStream ].
+		
+	attempts last announcement printOn: aStream.
+]
+
 { #category : #accessing }
 GtRlCheckResult >> signalEntries [
 	^ (self localLogFilesOfKind: #beacon)
