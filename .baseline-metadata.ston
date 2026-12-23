@@ -1,7 +1,7 @@
 {
 	"repositories" : {
 		"github://feenkcom/beacon-st/src" : "v0.5.130",
-		"github://feenkcom/gtoolkit-examples/src" : "v0.8.164",
-		"github://feenkcom/DeepTraverser/src" : "v1.1.227"
+		"github://feenkcom/gtoolkit-examples/src" : "v0.8.165",
+		"github://feenkcom/DeepTraverser/src" : "v1.1.228"
 	}
 }
